@@ -1,0 +1,11 @@
+# Licensed brand font files stay out of the public repository.
+assets/fonts/*.otf
+assets/fonts/*.ttf
+assets/fonts/*.woff
+assets/fonts/*.woff2
+
+# The live share counts written by the local server.
+server/data/
+
+node_modules/
+.DS_Store

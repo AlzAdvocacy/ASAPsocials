@@ -1,0 +1,10 @@
+{
+  "_how_to_use": [
+    "Corrections and additions to members' social accounts. Applied every time the data is rebuilt (npm run build:data).",
+    "Key each entry by the member's Bioguide ID (the letter-and-number code in their bioguide.congress.gov address).",
+    "Fields: x, fb, ig are the handle without the @ sign. li is the full LinkedIn address. name replaces the display name.",
+    "Use null to remove a handle that is wrong.",
+    "Example: \"A000000\": { \"x\": \"SenExample\", \"ig\": null, \"li\": \"https://www.linkedin.com/in/sen-example/\" }"
+  ],
+  "members": {}
+}

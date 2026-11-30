@@ -1,0 +1,416 @@
+/* AIM design system base and component styles. Copied from the AIM design
+   system (components/bundle.css). Do not edit by hand. */
+
+/* ── styles.css ── */
+/* ============================================================
+   Alzheimer's Association - Design System
+   Global stylesheet entry point. Consumers link THIS file.
+   Keep this file as @import lines only.
+   ============================================================ */
+
+/* ── tokens/fonts.css ── */
+/* ============================================================
+   FONTS - Alzheimer's Association
+   ------------------------------------------------------------
+   Brand font is HOUSCHKA ALT PRO (commercial, FaceType).
+   Licensed webfonts now ship with this system as @font-face
+   rules below (assets/fonts/*.otf).
+
+   Weights used:
+   - Extra Bold (800) : primary headlines, preferably ALL CAPS
+   - Bold (700)       : secondary headlines
+   - DemiBold (600)   : emphasis / buttons / eyebrows
+   - Medium (500)     : default body copy
+   - Light (300)      : large lead paragraphs
+   - Thin (100)       : oversized display flourishes (sparing)
+   Contextual Alternates OFF.
+
+   Brand's own digital fallback is ARIAL; formal/editorial is
+   TIMES NEW ROMAN. Both are preserved in the font stacks.
+   ============================================================ */
+
+/* @font-face Houschka Alt Pro 100 normal: declared by tokens.json (fonts/HouschkaAltPro-Thin.otf) */
+/* @font-face Houschka Alt Pro 100 italic: declared by tokens.json (fonts/HouschkaAltPro-ThinItalic.otf) */
+/* @font-face Houschka Alt Pro 300 normal: declared by tokens.json (fonts/HouschkaAltPro-Light.otf) */
+/* @font-face Houschka Alt Pro 300 italic: declared by tokens.json (fonts/HouschkaAltPro-LightItalic.otf) */
+/* @font-face Houschka Alt Pro 400 500 normal: declared by tokens.json (fonts/HouschkaAltPro-Medium.otf) */
+/* @font-face Houschka Alt Pro 400 500 italic: declared by tokens.json (fonts/HouschkaAltPro-MediumItalic.otf) */
+/* @font-face Houschka Alt Pro 600 normal: declared by tokens.json (fonts/HouschkaAltPro-DemiBold.otf) */
+/* @font-face Houschka Alt Pro 600 italic: declared by tokens.json (fonts/HouschkaAltPro-DemiBoldItalic.otf) */
+/* @font-face Houschka Alt Pro 700 normal: declared by tokens.json (fonts/HouschkaAltPro-Bold.otf) */
+/* @font-face Houschka Alt Pro 700 italic: declared by tokens.json (fonts/HouschkaAltPro-BoldItalic.otf) */
+/* @font-face Houschka Alt Pro 800 normal: declared by tokens.json (fonts/HouschkaAltPro-ExtraBold.otf) */
+/* @font-face Houschka Alt Pro 800 italic: declared by tokens.json (fonts/HouschkaAltPro-ExtraBoldItalic.otf) */
+
+/* ── styles.css ── */
+
+/* ── tokens/colors.css ── */
+/* ============================================================
+   COLORS - Alzheimer's Association
+   Source: ALZ Brand Guidelines (Updated June 2025), p.24-25
+   ------------------------------------------------------------
+   PRIMARY    Purple  PMS 2617  C83 M100 Y25 K21  rgb(74,13,102)
+   TERTIARY   Teal    PMS 333   C61 M0 Y35 K0      rgb(52,217,195)
+   TERTIARY   Gold    PMS 137   C0 M42 Y100 K0     rgb(255,164,0)
+   SECONDARY  Silver tones (grayscale K steps)
+   Opacity of any brand color may be reduced (100/75/50/25%) to
+   make lighter shades - the tint tokens below bake those over white.
+   ============================================================ */
+
+:root {
+}
+
+/* ── styles.css ── */
+
+/* ── tokens/typography.css ── */
+/* ============================================================
+   TYPOGRAPHY - Alzheimer's Association
+   Source: ALZ Brand Guidelines p.27-29
+   ------------------------------------------------------------
+   Brand font is HOUSCHKA ALT PRO (now shipping as licensed webfonts).
+   - Extra Bold (800) : primary headlines, preferably ALL CAPS
+   - Bold (700)       : secondary headlines, sentence or all caps
+   - Medium (500)/Light(300) : body copy ("precise and readable")
+   Body color is black or silver (80K). ALL-CAPS display gets a
+   slight positive tracking; body runs at default tracking.
+   ============================================================ */
+
+:root {
+  --font-display: var(--font-brand);   /* headlines */
+  --font-body: var(--font-brand); /* @kind font */
+
+  /* Type scale (rem; root = 16px). Display sizes for big headlines. */
+  --fs-display-2xl: 4.5rem;   /* 72 - hero */
+  --fs-display-xl:  3.5rem;   /* 56 */
+  --fs-display-lg:  2.75rem;  /* 44 */
+  --fs-h1:          2.25rem;  /* 36 */
+  --fs-h2:          1.75rem;  /* 28 */
+  --fs-h3:          1.375rem; /* 22 */
+  --fs-h4:          1.125rem; /* 18 */
+  --fs-body-lg:     1.1875rem;/* 19 - lead paragraphs */
+  --fs-body:        1rem;     /* 16 */
+  --fs-body-sm:     0.875rem; /* 14 */
+  --fs-caption:     0.75rem;  /* @kind font */
+  --lh-body:    1.6;
+}
+
+/* ── styles.css ── */
+
+/* ── tokens/spacing.css ── */
+/* ============================================================
+   SPACING, RADII, SHADOWS, LAYOUT - Alzheimer's Association
+   ------------------------------------------------------------
+   The brand reads as crisp, clean and sturdy ("strong and
+   unrelenting"). Corners are gently rounded (not pill-soft, not
+   sharp), shadows are soft and low, the grid is generous.
+   ============================================================ */
+
+:root { /* @kind other */
+}
+
+/* ── styles.css ── */
+
+/* ── tokens/base.css ── */
+/* ============================================================
+   BASE - element defaults built on the tokens.
+   Light, non-intrusive resets so specimens & components inherit
+   the brand without each file re-declaring fonts/colors.
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-body);
+  background: var(--surface-page);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  color: var(--text-strong);
+  line-height: var(--lh-snug);
+  margin: 0 0 0.5em;
+  font-weight: var(--fw-extrabold);
+  text-wrap: balance;
+}
+
+p { margin: 0 0 1em; text-wrap: pretty; }
+
+a { color: var(--link); text-decoration: none; }
+a:hover { color: var(--link-hover); text-decoration: underline; }
+
+strong, b { font-weight: var(--fw-bold); }
+
+img { max-width: 100%; display: block; }
+
+/* Eyebrow / kicker - small all-caps label seen across the brand */
+.alz-eyebrow {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-caps-sm);
+  text-transform: uppercase;
+  color: var(--text-brand);
+}
+
+/* Big all-caps display headline (mission/hero style) */
+.alz-display {
+  font-weight: var(--fw-extrabold);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-caps);
+  line-height: var(--lh-tight);
+  color: var(--text-strong);
+}
+
+/* ── styles.css ── */
+
+/* ── components/components.css ── */
+/* ============================================================
+   COMPONENT STYLES - Alzheimer's Association
+   Class-based styling for the reusable React primitives.
+   Built entirely on the design tokens. Shipped to consumers.
+   ============================================================ */
+
+/* ---------------------------------------------------------- BUTTON */
+.alz-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 0.5em;
+  font-family: var(--font-brand);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.01em;
+  line-height: 1;
+  border: var(--border-width-strong) solid var(--alz-purple);
+  background: var(--alz-purple);
+  color: #fff;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-standard),
+              color var(--dur-fast) var(--ease-standard),
+              border-color var(--dur-fast) var(--ease-standard),
+              transform var(--dur-fast) var(--ease-standard);
+}
+.alz-btn:hover { text-decoration: none; }
+.alz-btn:active { transform: translateY(1px); }
+.alz-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.alz-btn[disabled], .alz-btn[aria-disabled="true"] {
+  opacity: 0.45; cursor: not-allowed; transform: none;
+}
+
+/* sizes */
+.alz-btn--sm { font-size: 0.8125rem; padding: 0.5rem 1rem; }
+.alz-btn--md { font-size: 0.9375rem; padding: 0.7rem 1.4rem; }
+.alz-btn--lg { font-size: 1.0625rem; padding: 0.9rem 1.9rem; }
+
+/* variants */
+.alz-btn--primary { background: var(--alz-purple); color: #fff; border-color: var(--alz-purple); }
+.alz-btn--primary:hover { background: var(--alz-purple-dark); border-color: var(--alz-purple-dark); }
+
+.alz-btn--donate { background: var(--alz-gold); color: #3a2400; border-color: var(--alz-gold); }
+.alz-btn--donate:hover { background: var(--alz-gold-dark); border-color: var(--alz-gold-dark); color: #fff; }
+
+.alz-btn--secondary { background: transparent; color: var(--alz-purple); border-color: var(--alz-purple); }
+.alz-btn--secondary:hover { background: var(--alz-purple); color: #fff; }
+
+.alz-btn--ghost { background: transparent; color: var(--alz-purple); border-color: transparent; }
+.alz-btn--ghost:hover { background: var(--alz-purple-10); }
+
+/* on dark backgrounds */
+.alz-btn--inverse { background: #fff; color: var(--alz-purple); border-color: #fff; }
+.alz-btn--inverse:hover { background: var(--alz-purple-10); border-color: var(--alz-purple-10); }
+.alz-btn--inverse-outline { background: transparent; color: #fff; border-color: rgba(255,255,255,.7); }
+.alz-btn--inverse-outline:hover { background: rgba(255,255,255,.12); border-color: #fff; }
+
+.alz-btn--block { display: flex; width: 100%; }
+
+/* ---------------------------------------------------------- ICON BUTTON */
+.alz-iconbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: var(--border-width-strong) solid transparent;
+  background: transparent; color: var(--alz-purple);
+  border-radius: var(--radius-circle); cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.alz-iconbtn:hover { background: var(--alz-purple-10); }
+.alz-iconbtn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.alz-iconbtn--sm { width: 34px; height: 34px; }
+.alz-iconbtn--md { width: 42px; height: 42px; }
+.alz-iconbtn--lg { width: 50px; height: 50px; }
+.alz-iconbtn--solid { background: var(--alz-purple); color: #fff; }
+.alz-iconbtn--solid:hover { background: var(--alz-purple-dark); }
+
+/* ---------------------------------------------------------- FIELD / INPUT */
+.alz-field { display: flex; flex-direction: column; gap: 0.4rem; }
+.alz-label { font-size: 0.875rem; font-weight: var(--fw-bold); color: var(--text-strong); }
+.alz-label .alz-req { color: var(--status-danger); margin-left: 2px; }
+.alz-hint { font-size: 0.8125rem; color: var(--text-muted); }
+.alz-error-text { font-size: 0.8125rem; color: var(--status-danger); font-weight: var(--fw-medium); }
+
+.alz-input, .alz-textarea, .alz-select {
+  font-family: var(--font-brand);
+  font-size: 1rem; color: var(--text-strong);
+  background: #fff;
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.9rem;
+  width: 100%;
+  transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
+}
+.alz-textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+.alz-input::placeholder, .alz-textarea::placeholder { color: var(--text-faint); }
+.alz-input:focus, .alz-textarea:focus, .alz-select:focus {
+  outline: none; border-color: var(--alz-purple); box-shadow: var(--shadow-focus);
+}
+.alz-input[aria-invalid="true"], .alz-textarea[aria-invalid="true"] {
+  border-color: var(--status-danger);
+}
+.alz-input:disabled, .alz-textarea:disabled, .alz-select:disabled {
+  background: var(--alz-gray-05); color: var(--text-faint); cursor: not-allowed;
+}
+.alz-select { appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234A0D66' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.9rem center; padding-right: 2.4rem;
+}
+
+/* ---------------------------------------------------------- CHECKBOX / RADIO */
+.alz-choice { display: inline-flex; align-items: flex-start; gap: 0.6rem; cursor: pointer; font-size: 0.9375rem; color: var(--text-strong); line-height: 1.4; }
+.alz-choice input { position: absolute; opacity: 0; width: 0; height: 0; }
+.alz-choice__box {
+  flex: none; width: 20px; height: 20px; margin-top: 1px;
+  border: var(--border-width-strong) solid var(--border-strong);
+  background: #fff; display: inline-flex; align-items: center; justify-content: center;
+  transition: background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.alz-choice__box--check { border-radius: var(--radius-xs); }
+.alz-choice__box--radio { border-radius: var(--radius-circle); }
+.alz-choice__box svg { opacity: 0; transition: opacity var(--dur-fast); }
+.alz-choice__box .alz-dot { width: 9px; height: 9px; border-radius: 50%; background: #fff; transform: scale(0); transition: transform var(--dur-fast) var(--ease-out); }
+.alz-choice input:checked + .alz-choice__box { background: var(--alz-purple); border-color: var(--alz-purple); }
+.alz-choice input:checked + .alz-choice__box svg { opacity: 1; }
+.alz-choice input:checked + .alz-choice__box .alz-dot { transform: scale(1); }
+.alz-choice input:focus-visible + .alz-choice__box { box-shadow: var(--shadow-focus); }
+.alz-choice input:disabled ~ * { opacity: 0.45; }
+
+/* ---------------------------------------------------------- SWITCH */
+.alz-switch { display: inline-flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.9375rem; color: var(--text-strong); }
+.alz-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.alz-switch__track {
+  width: 44px; height: 26px; border-radius: var(--radius-pill);
+  background: var(--alz-gray-30); position: relative;
+  transition: background var(--dur-base) var(--ease-standard);
+}
+.alz-switch__thumb {
+  position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  background: #fff; border-radius: 50%; box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.alz-switch input:checked + .alz-switch__track { background: var(--alz-purple); }
+.alz-switch input:checked + .alz-switch__track .alz-switch__thumb { transform: translateX(18px); }
+.alz-switch input:focus-visible + .alz-switch__track { box-shadow: var(--shadow-focus); }
+
+/* ---------------------------------------------------------- BADGE / TAG */
+.alz-badge {
+  display: inline-flex; align-items: center; gap: 0.35em;
+  font-family: var(--font-brand); font-weight: var(--fw-bold);
+  font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); line-height: 1;
+}
+.alz-badge--purple { background: var(--alz-purple-10); color: var(--alz-purple); }
+.alz-badge--teal   { background: var(--alz-teal-25); color: var(--alz-teal-dark); }
+.alz-badge--gold   { background: var(--alz-gold-25); color: var(--alz-gold-dark); }
+.alz-badge--neutral{ background: var(--alz-gray-05); color: var(--alz-gray-80); }
+.alz-badge--solid  { background: var(--alz-purple); color: #fff; }
+.alz-badge--success{ background: var(--alz-teal-25); color: var(--alz-teal-dark); }
+
+.alz-tag {
+  display: inline-flex; align-items: center; gap: 0.4em;
+  font-size: 0.8125rem; font-weight: var(--fw-medium);
+  padding: 0.3rem 0.75rem; border-radius: var(--radius-pill);
+  background: #fff; border: var(--border-width) solid var(--border-strong); color: var(--text-body);
+}
+
+/* ---------------------------------------------------------- CARD */
+.alz-card {
+  background: var(--surface-card);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
+}
+.alz-card--hover:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.alz-card--flat { box-shadow: none; }
+.alz-card--brand { background: var(--surface-brand); border-color: transparent; color: #fff; }
+.alz-card__media { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.alz-card__body { padding: var(--space-5); }
+.alz-card__title { font-size: 1.25rem; font-weight: var(--fw-extrabold); color: var(--text-strong); margin: 0 0 0.4rem; }
+.alz-card--brand .alz-card__title { color: #fff; }
+.alz-card__text { font-size: 0.9375rem; color: var(--text-body); margin: 0; line-height: 1.55; }
+.alz-card--brand .alz-card__text { color: rgba(255,255,255,.82); }
+
+/* ---------------------------------------------------------- ALERT */
+.alz-alert {
+  display: flex; gap: 0.75rem; align-items: flex-start;
+  padding: 0.9rem 1.1rem; border-radius: var(--radius-md);
+  border-left: 4px solid var(--alz-purple);
+  background: var(--alz-purple-05); color: var(--text-body); font-size: 0.9375rem; line-height: 1.5;
+}
+.alz-alert__icon { flex: none; color: var(--alz-purple); margin-top: 1px; }
+.alz-alert__title { font-weight: var(--fw-bold); color: var(--text-strong); margin: 0 0 0.15rem; }
+.alz-alert--info    { border-color: var(--alz-purple); background: var(--alz-purple-05); }
+.alz-alert--info .alz-alert__icon { color: var(--alz-purple); }
+.alz-alert--success { border-color: var(--alz-teal-dark); background: var(--alz-teal-10); }
+.alz-alert--success .alz-alert__icon { color: var(--alz-teal-dark); }
+.alz-alert--warning { border-color: var(--alz-gold-dark); background: var(--alz-gold-10); }
+.alz-alert--warning .alz-alert__icon { color: var(--alz-gold-dark); }
+.alz-alert--danger  { border-color: var(--status-danger); background: #FDECEA; }
+.alz-alert--danger .alz-alert__icon { color: var(--status-danger); }
+
+/* ---------------------------------------------------------- TABS */
+.alz-tabs { display: flex; gap: 0.25rem; border-bottom: 2px solid var(--border); }
+.alz-tab {
+  appearance: none; background: none; border: none; cursor: pointer;
+  font-family: var(--font-brand); font-weight: var(--fw-bold); font-size: 0.9375rem;
+  color: var(--text-muted); padding: 0.7rem 1.1rem; margin-bottom: -2px;
+  border-bottom: 3px solid transparent; transition: color var(--dur-fast), border-color var(--dur-fast);
+}
+.alz-tab:hover { color: var(--text-strong); }
+.alz-tab--active { color: var(--alz-purple); border-bottom-color: var(--alz-purple); }
+.alz-tab:focus-visible { outline: none; box-shadow: var(--shadow-focus); border-radius: var(--radius-sm); }
+
+/* ---------------------------------------------------------- AVATAR */
+.alz-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; overflow: hidden; flex: none;
+  background: var(--alz-purple); color: #fff; font-weight: var(--fw-bold);
+  font-family: var(--font-brand);
+}
+.alz-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.alz-avatar--sm { width: 32px; height: 32px; font-size: 0.75rem; }
+.alz-avatar--md { width: 44px; height: 44px; font-size: 0.95rem; }
+.alz-avatar--lg { width: 64px; height: 64px; font-size: 1.3rem; }
+
+/* ---------------------------------------------------------- STAT */
+.alz-stat { display: flex; flex-direction: column; gap: 0.25rem; }
+.alz-stat__value { font-family: var(--font-display); font-weight: var(--fw-extrabold); font-size: 3rem; line-height: 1; color: var(--alz-purple); letter-spacing: -0.01em; }
+.alz-stat__label { font-size: 0.9375rem; color: var(--text-body); max-width: 28ch; }
+.alz-stat--teal .alz-stat__value { color: var(--alz-teal-dark); }
+.alz-stat--gold .alz-stat__value { color: var(--alz-gold-dark); }
+.alz-stat--inverse .alz-stat__value { color: #fff; }
+.alz-stat--inverse .alz-stat__label { color: rgba(255,255,255,.82); }
+
+/* ---------------------------------------------------------- PROGRESS (fundraising) */
+.alz-progress__meta { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
+.alz-progress__raised { font-family: var(--font-display); font-weight: var(--fw-extrabold); font-size: 1.5rem; color: var(--alz-purple); }
+.alz-progress__goal { font-size: 0.875rem; color: var(--text-muted); }
+.alz-progress__track { height: 14px; background: var(--alz-gray-05); border-radius: var(--radius-pill); overflow: hidden; border: 1px solid var(--border); }
+.alz-progress__fill { height: 100%; background: var(--alz-gold); border-radius: var(--radius-pill); transition: width var(--dur-slow) var(--ease-out); }
+.alz-progress__pct { margin-top: 0.4rem; font-size: 0.8125rem; font-weight: var(--fw-bold); color: var(--alz-gold-dark); }

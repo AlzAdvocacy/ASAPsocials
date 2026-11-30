@@ -1,0 +1,193 @@
+// Browser walk-through of the whole tool. Needs Playwright (not installed by this
+// project): run `npm run test:e2e` on a machine that has it.
+//
+// Starts its own copy of the server with a throwaway counter file, then checks
+// ZIP lookup, tagging on each platform, the copy buttons, the counter and the
+// fallback when no shared counter is available.
+
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = 8000 + Math.floor(Math.random() * 1000);
+const BASE = `http://localhost:${PORT}`;
+
+const tmp = await mkdtemp(path.join(tmpdir(), 'aim-social-'));
+const server = spawn(process.execPath, [path.join(ROOT, 'server', 'server.js')], {
+  env: { ...process.env, PORT: String(PORT), COUNTS_FILE: path.join(tmp, 'counts.json') },
+  stdio: 'ignore',
+});
+await new Promise((r) => setTimeout(r, 800));
+
+const browser = await chromium.launch();
+let failed = false;
+const step = async (name, fn) => {
+  try {
+    await fn();
+    console.log(`ok    ${name}`);
+  } catch (err) {
+    failed = true;
+    console.log(`FAIL  ${name}\n      ${err.message.split('\n')[0]}`);
+  }
+};
+
+try {
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const previewText = () => page.textContent('.preview__text');
+
+  await page.goto(BASE);
+  await page.waitForSelector('.post-card');
+
+  await step('posts show a placeholder until a ZIP code is entered', async () => {
+    assert.match(await page.textContent('.post-card__text'), /\[your members of Congress\]/);
+  });
+
+  await step('a single-district ZIP code fills in members as soon as it is typed', async () => {
+    await page.locator('#hero-zip').pressSequentially('62701');
+    await page.waitForSelector('.members');
+    assert.equal(await page.locator('.member').count(), 3);
+    assert.match(await page.textContent('.post-card__text'), /@\w+/);
+  });
+
+  await step('a multi-district ZIP code asks which representative', async () => {
+    await page.click('[data-zip-reset]');
+    await page.locator('#hero-zip').pressSequentially('60614');
+    await page.waitForSelector('.zip__option');
+    assert.ok((await page.locator('.zip__option').count()) > 1);
+    await page.click('.zip__option >> nth=0');
+    await page.waitForSelector('.members');
+  });
+
+  await step('an unknown ZIP code offers the state list', async () => {
+    await page.click('[data-zip-reset]');
+    await page.locator('#hero-zip').pressSequentially('00000');
+    await page.waitForSelector('[data-zip-manual]');
+    await page.click('[data-zip-manual]');
+    await page.selectOption('[data-zip-state]', 'AK');
+    await page.waitForSelector('.members');
+    assert.match(await page.textContent('.members'), /Alaska/);
+  });
+
+  await step('the ZIP code is remembered on the next visit', async () => {
+    await page.reload();
+    await page.waitForSelector('.members');
+  });
+
+  await page.click('[data-open-btn="placeholder-ask-all"]');
+  await page.waitForSelector('.steps');
+
+  await step('X: handles in the text and a click-to-post link', async () => {
+    assert.match(await previewText(), /@\w+ @\w+ @\w+/);
+    const href = await page.getAttribute('.steps [data-action="open"]', 'href');
+    assert.ok(href.startsWith('https://x.com/intent/post?text='));
+    assert.match(decodeURIComponent(href), /@\w+/);
+  });
+
+  await step('X: the image is copied to the clipboard', async () => {
+    await page.click('.steps [data-action="copy-image"]');
+    await page.waitForSelector('.step.is-done');
+    const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((i) => i.types));
+    assert.deepEqual(types, ['image/png']);
+  });
+
+  await step('Facebook: names in the text, copied to the clipboard, download offered', async () => {
+    await page.click('[data-platform="facebook"]');
+    assert.match(await previewText(), /Sen\. .+ and Rep\. /);
+    await page.click('.steps [data-action="copy-text"]');
+    await page.waitForSelector('.step.is-done');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await previewText());
+    assert.ok(await page.getAttribute('.steps [data-action="download-image"]', 'download'));
+    assert.ok((await page.locator('.tag-helper li').count()) >= 1);
+  });
+
+  await step('LinkedIn: click-to-post link carries the text', async () => {
+    await page.click('[data-platform="linkedin"]');
+    const href = await page.getAttribute('.steps [data-action="open"]', 'href');
+    assert.ok(href.startsWith('https://www.linkedin.com/feed/?shareActive=true&text='));
+  });
+
+  await step('Instagram: caption copy and image download', async () => {
+    await page.click('[data-platform="instagram"]');
+    assert.equal(await page.locator('.steps [data-action="copy-text"]').count(), 1);
+    assert.equal(await page.locator('.steps [data-action="download-image"]').count(), 1);
+  });
+
+  await step('phone directions differ from computer directions', async () => {
+    const before = await page.textContent('.steps');
+    await page.click('[data-device="phone"]');
+    assert.notEqual(await page.textContent('.steps'), before);
+    assert.match(await page.textContent('.steps'), /Touch and hold/);
+    await page.click('[data-device="computer"]');
+  });
+
+  await step('confirming adds one to the shared counter, once', async () => {
+    await page.click('[data-platform="x"]');
+    await page.evaluate(() => document.querySelector('.steps [data-action="copy-image"]').click());
+    await page.waitForSelector('[data-action="confirm"]:not([disabled])');
+    await page.click('[data-action="confirm"]');
+    await page.waitForSelector('.cheer');
+    const counter = await (await fetch(`${BASE}/api/counter?detail`)).json();
+    assert.equal(counter.counts['placeholder-ask-all'], 1);
+    assert.equal(counter.byPlatform['placeholder-ask-all'].x, 1);
+    await page.click('.cheer [data-platform="facebook"]');
+    await page.click('[data-platform="x"]');
+    assert.equal(await page.locator('[data-action="confirm"]').count(), 0, 'cannot count X twice');
+  });
+
+  await step('the library card shows the celebration', async () => {
+    await page.click('#modal-close');
+    assert.match(await page.textContent('[data-chip="placeholder-ask-all"]'), /Shared 1 time/);
+    assert.match(await page.textContent('#movement'), /1 post shared by advocates/);
+  });
+
+  await step('text-only posts switch Instagram off', async () => {
+    await page.click('[data-open-btn="placeholder-text-only"]');
+    await page.click('[data-platform="instagram"]');
+    assert.match(await page.textContent('#modal-how'), /needs an image/);
+    await page.click('#modal-close');
+  });
+
+  await step('a link with ?zip= and #post= opens ready to go', async () => {
+    const fresh = await (await browser.newContext()).newPage();
+    await fresh.goto(`${BASE}/?zip=99501#post=placeholder-thank-you`);
+    await fresh.waitForSelector('.steps');
+    assert.match(await fresh.textContent('.preview__text'), /@\w+/);
+    await fresh.context().close();
+  });
+
+  await step('without a shared counter the tool still works, with honest wording', async () => {
+    const solo = await (await browser.newContext()).newPage();
+    await solo.route('**/api/counter', (route) => route.fulfill({ status: 404, body: 'Not found' }));
+    await solo.goto(`${BASE}/?zip=99501#post=placeholder-thank-you`);
+    await solo.waitForSelector('.steps');
+    await solo.click('[data-platform="facebook"]');
+    await solo.click('.steps [data-action="copy-text"]');
+    await solo.click('[data-action="confirm"]');
+    await solo.waitForSelector('.cheer');
+    await solo.click('#modal-close');
+    assert.match(await solo.textContent('[data-chip="placeholder-thank-you"]'), /You shared this/);
+    assert.match(await solo.textContent('#movement'), /You have shared 1 post/);
+    await solo.context().close();
+  });
+
+  await step('no errors in the browser console', async () => {
+    assert.deepEqual(errors, []);
+  });
+} finally {
+  await browser.close();
+  server.kill();
+  await rm(tmp, { recursive: true, force: true });
+}
+
+process.exit(failed ? 1 : 0);

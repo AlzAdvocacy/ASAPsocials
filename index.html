@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIM Social Post Library</title>
+  <meta name="description" content="Pick a post, tag your members of Congress and share it on X, Facebook, LinkedIn or Instagram.">
+  <link rel="icon" href="assets/icons/favicon.png">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/aim-tokens.css">
+  <link rel="stylesheet" href="css/aim-components.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#library">Skip to the posts</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <img class="site-header__logo" src="assets/logos/aim-color.png" width="1072" height="602" alt="AIM, the Alzheimer's Impact Movement. Alzheimer's Association.">
+      <p class="site-header__name">Social Post Library</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero__inner">
+        <div class="hero__copy">
+          <p class="alz-eyebrow hero__eyebrow">Advocate social toolkit</p>
+          <h1 id="hero-title" class="alz-display hero__title">Raise your voice. Tag your members of Congress.</h1>
+          <p class="hero__lead">Pick a post, and we add the right social media tags for your senators and representative. Then share it in a few clicks.</p>
+          <ol class="hero__steps" aria-label="How it works">
+            <li><span class="hero__step-num" aria-hidden="true">1</span>Enter your ZIP code</li>
+            <li><span class="hero__step-num" aria-hidden="true">2</span>Pick a post</li>
+            <li><span class="hero__step-num" aria-hidden="true">3</span>Share it your way</li>
+          </ol>
+        </div>
+        <div class="hero__lookup alz-card" id="zip-hero" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="movement" aria-label="Posts shared so far">
+      <div class="container movement__inner" id="movement" aria-live="polite"></div>
+    </section>
+
+    <section class="library container" id="library" aria-labelledby="library-title" tabindex="-1">
+      <div class="library__head">
+        <div>
+          <h2 id="library-title" class="library__title">Choose a post to share</h2>
+          <p class="library__sub" id="library-sub">Select any post to see it with your members tagged and get step-by-step directions.</p>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="Filter posts by type"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="library__status" id="library-status" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <img class="site-footer__logo" src="assets/logos/aim-white.png" width="1072" height="602" alt="AIM, the Alzheimer's Impact Movement. Alzheimer's Association.">
+      <div class="site-footer__text">
+        <p>Your ZIP code is used only to find your members of Congress. It is matched on your own device and is never sent to us.</p>
+        <p id="data-note">Social media accounts shown are the official accounts on public record and can change.</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="modal" id="post-modal" aria-labelledby="modal-title">
+    <div class="modal__frame">
+      <header class="modal__head">
+        <div>
+          <p class="alz-eyebrow" id="modal-category"></p>
+          <h2 class="modal__title" id="modal-title"></h2>
+        </div>
+        <button type="button" class="alz-iconbtn alz-iconbtn--md modal__close" id="modal-close" aria-label="Close and go back to all posts">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+
+      <div class="platforms" id="platforms" role="tablist" aria-label="Choose where to post"></div>
+
+      <div class="modal__body">
+        <section class="modal__post" aria-label="Your post" id="modal-post"></section>
+        <section class="modal__how" aria-label="How to post" id="modal-how" aria-live="polite"></section>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <noscript>
+    <p class="noscript">This tool needs JavaScript. Please turn it on in your browser settings and reload the page.</p>
+  </noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

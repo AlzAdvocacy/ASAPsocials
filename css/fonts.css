@@ -1,0 +1,33 @@
+/* Houschka Alt Pro, the brand typeface.
+   The font files are licensed and are NOT stored in this repository.
+   Place the four files named below in assets/fonts/ on the web server and the
+   brand typeface switches on by itself. Without them the page uses Arial,
+   the brand's approved digital fallback. See assets/fonts/README.md. */
+@font-face {
+  font-family: "Houschka Alt Pro";
+  src: url("../assets/fonts/HouschkaAltPro-Medium.otf") format("opentype");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Houschka Alt Pro";
+  src: url("../assets/fonts/HouschkaAltPro-DemiBold.otf") format("opentype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Houschka Alt Pro";
+  src: url("../assets/fonts/HouschkaAltPro-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Houschka Alt Pro";
+  src: url("../assets/fonts/HouschkaAltPro-ExtraBold.otf") format("opentype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
