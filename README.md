@@ -102,7 +102,7 @@ Edit `data/posts.json`. Each post looks like this:
 | --- | --- | --- |
 | `data/members.json` | Current members and their X, Facebook and Instagram accounts | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators), a volunteer-maintained public domain dataset of official accounts |
 | `data/zips/0.json` to `9.json` | ZIP code to congressional district | [us-zipcodes-congress](https://github.com/OpenSourceActivismTech/us-zipcodes-congress) `zccd.csv`, built from U.S. Census files for the 119th Congress |
-| `data/handle-overrides.json` | Staff corrections and additions | You |
+| `data/handle-overrides.json` | Staff corrections and additions, including the results of a cross-check against Quorum | You |
 
 Refresh the data:
 
@@ -115,10 +115,19 @@ X handle, and anything that needs a second look.
 
 Limits of this data, stated plainly:
 
-- **Not every member has every account on file.** At the last build, 505 of 539
-  members had an X handle, 489 had Facebook and 407 had Instagram. When a handle
+- **Not every member has every account on file.** At the last build, 526 of 539
+  members had an X handle, 513 had Facebook and 432 had Instagram. When a handle
   is missing, the member's name is used as plain text and the directions say so.
   Fix gaps in `data/handle-overrides.json`.
+- **The handles have been cross-checked against Quorum, not against the
+  platforms themselves.** On November 30, 2026 every member was compared with
+  their Quorum profile. Where the public data had no handle and Quorum listed an
+  office-style account that it does not mark inactive, the Quorum handle was
+  added. A few handles that were plainly wrong or left over from a member's
+  House service were replaced. Each change is recorded with a note in
+  `data/handle-overrides.json`. Quorum often lists several accounts per member
+  (office, campaign, personal, former office), so the office account was chosen
+  by its name. Nobody has opened each account to confirm it is live.
 - **The handle data is community maintained.** It tracks official accounts, but
   it can lag when a member changes handles. Spot-check the members who matter
   most to a campaign before launch.
