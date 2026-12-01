@@ -38,6 +38,8 @@ const state = {
   posts: [],
   campaign: null, // who qualifies for the posts that are limited to some advocates
   rank: new Map(), // a random number per post, set once per visit, that decides the order of the cards
+  spot: Math.random(), // set once per visit: where in the top rows the featured post lands
+  columns: 0, // how many cards fit across, as last drawn
   data: null,
   delegation: null,
   zip: { status: 'empty', value: '', options: [], error: '', offerManual: false },
@@ -338,7 +340,18 @@ function currentRep() {
 
 /** The posts this advocate should see. Posts limited to some advocates stay hidden until they qualify. */
 function visiblePosts() {
-  return arrangePosts(state.posts.filter((p) => qualifies(p, currentRep(), state.campaign)), state.rank);
+  return arrangePosts(state.posts.filter((p) => qualifies(p, currentRep(), state.campaign)), state.rank, {
+    featuredCategory: CONFIG.featuredCategory,
+    slots: gridColumns() * (CONFIG.featuredRows || 2),
+    spot: state.spot,
+  });
+}
+
+/** How many cards fit across the library right now (1 on a phone, up to 3 on a computer). */
+function gridColumns() {
+  const grid = $('grid');
+  const tracks = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter((t) => t && t !== 'none') : [];
+  return Math.max(1, tracks.length);
 }
 
 /** The post with {{committee}} replaced by the representative's committee. */
@@ -395,6 +408,7 @@ function renderFilters() {
 }
 
 function renderGrid() {
+  state.columns = gridColumns();
   const posts = visiblePosts().filter((p) => state.filter === 'All' || p.category === state.filter);
   $('grid').innerHTML = posts
     .map((post) => {
@@ -949,6 +963,14 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  // The featured post is placed by rows, so redraw when the number of cards per row changes.
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (state.posts.length && gridColumns() !== state.columns) renderGrid();
+    }, 150);
+  });
   $('library-status').textContent = 'Loading posts...';
 
   let postsFile;

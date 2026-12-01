@@ -115,6 +115,12 @@ The order of the posts in `posts.json` does not decide the order on the page.
   still while one person uses the page, including when they filter or enter a
   ZIP code, and changes the next time the page is loaded.
 - The committee posts are shuffled among themselves in the same way.
+- **One "Share your story" post is always near the top.** For most advocates it
+  lands somewhere in the first 2 rows of cards (the first 6 on a computer, the
+  first 2 on a phone). For advocates who see committee posts, it sits right
+  behind them. Which story post it is, and which spot it takes, change from
+  visit to visit. The category and the number of rows are set by
+  `featuredCategory` and `featuredRows` in `js/config.js`.
 
 The rule lives in `arrangePosts` in `js/lib/audience.js`.
 

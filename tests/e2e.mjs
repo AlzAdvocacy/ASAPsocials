@@ -281,8 +281,19 @@ try {
     const firstOther = committee.findIndex((id) => !id.includes('committee'));
     assert.equal(firstOther, 6, 'all 6 committee posts come first');
     assert.ok(!committee.slice(firstOther).some((id) => id.includes('committee')));
+    const STORY = ['asap-personal-story', 'asap-caregiver-voice'];
+    assert.ok(STORY.includes(committee[6]), 'a story post sits right behind the committee posts');
 
     const visits = [await order(null), await order(null), await order(null), await order(null)];
+    // The page is 3 cards across here, so the first 2 rows are the first 6 cards.
+    for (const visit of visits) assert.ok(visit.slice(0, 6).some((id) => STORY.includes(id)), 'a story post is in the first 2 rows');
+    // On a phone the cards are 1 across, so a story post is one of the first 2.
+    const phone = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+    await phone.goto(BASE);
+    await phone.waitForSelector('.post-card');
+    const phoneIds = await phone.locator('[data-open-btn]').evaluateAll((els) => els.map((el) => el.dataset.openBtn));
+    assert.ok(phoneIds.slice(0, 2).some((id) => STORY.includes(id)), 'a story post is in the first 2 cards on a phone');
+    await phone.context().close();
     assert.ok(new Set(visits.map((v) => v.join())).size > 1, 'different visits get different orders');
     assert.ok(new Set(visits.map((v) => v[0])).size > 1 || new Set(visits.map((v) => v[1])).size > 1, 'the top spots change');
   });

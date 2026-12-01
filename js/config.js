@@ -11,6 +11,12 @@ export const CONFIG = {
   // How long to wait for the counter before carrying on without it (milliseconds).
   counterTimeout: 5000,
 
+  // One post from this category always shows near the top of the library: in
+  // the first featuredRows rows of cards, or right behind the committee posts
+  // for advocates who see those. Set featuredCategory to '' to switch this off.
+  featuredCategory: 'Share your story',
+  featuredRows: 2,
+
   // Where advocates can double-check their representative when a ZIP code
   // covers more than one district.
   findYourRepUrl: 'https://www.house.gov/representatives/find-your-representative',

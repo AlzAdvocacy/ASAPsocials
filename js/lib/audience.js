@@ -132,17 +132,40 @@ export function isCommitteePost(post) {
 
 /**
  * The order posts appear in the library.
- * Committee posts come first, because they carry the ask written for that
- * advocate's representative. Within each group the order follows `rank`, a
- * Map of post id -> number that the page fills with random numbers once per
- * visit. That way no post sits in the first spot for everyone, and the cards do
- * not jump around while one person is using the page.
- * Posts missing from `rank` keep their place in the file.
+ *
+ * 1. Committee posts come first, because they carry the ask written for that
+ *    advocate's representative.
+ * 2. One post from the featured category (for example "Share your story") is
+ *    then given a guaranteed spot near the top:
+ *      - right behind the committee posts, when the advocate has any
+ *      - otherwise somewhere in the first `slots` cards, picked by `spot`
+ *    Which post it is follows the shuffle, so it changes from visit to visit.
+ * 3. Everything else follows `rank`, a Map of post id -> number that the page
+ *    fills with random numbers once per visit. That way no post sits in the
+ *    first spot for everyone, and the cards do not jump around while one person
+ *    is using the page. Posts missing from `rank` keep their place in the file.
+ *
+ * options:
+ *   featuredCategory  the category to guarantee a spot for (none if left out)
+ *   slots             how many cards make up the top of the page (two rows' worth)
+ *   spot              a number from 0 up to 1, set once per visit, that picks the slot
  */
-export function arrangePosts(posts, rank) {
+export function arrangePosts(posts, rank, options = {}) {
   const key = (post, i) => (rank && rank.has(post.id) ? rank.get(post.id) : i);
-  return posts
-    .map((post, i) => ({ post, group: isCommitteePost(post) ? 0 : 1, key: key(post, i), i }))
-    .sort((a, b) => a.group - b.group || a.key - b.key || a.i - b.i)
+  const sorted = posts
+    .map((post, i) => ({ post, key: key(post, i), i }))
+    .sort((a, b) => a.key - b.key || a.i - b.i)
     .map((entry) => entry.post);
+  const committee = sorted.filter(isCommitteePost);
+  const rest = sorted.filter((post) => !isCommitteePost(post));
+
+  const { featuredCategory, slots = 1, spot = 0 } = options;
+  const at = featuredCategory ? rest.findIndex((post) => post.category === featuredCategory) : -1;
+  if (at !== -1) {
+    const [featured] = rest.splice(at, 1);
+    const room = Math.max(1, Math.min(Math.floor(slots) || 1, rest.length + 1));
+    const slot = committee.length ? 0 : Math.min(room - 1, Math.floor(Math.max(0, Math.min(spot, 0.999999)) * room));
+    rest.splice(slot, 0, featured);
+  }
+  return [...committee, ...rest];
 }

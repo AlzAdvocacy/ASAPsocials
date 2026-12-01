@@ -285,6 +285,51 @@ test('committee posts come first and the rest follow the shuffle', () => {
   }
 });
 
+test('one story post always lands near the top, behind any committee posts', () => {
+  const posts = [
+    { id: 'a', category: 'Take action' },
+    { id: 'b', category: 'Take action' },
+    { id: 's1', category: 'Share your story' },
+    { id: 'c', category: 'Take action' },
+    { id: 'd', category: 'Say thank you' },
+    { id: 's2', category: 'Share your story' },
+    { id: 'e', category: 'Take action' },
+    { id: 'f', category: 'Take action' },
+    { id: 'g', category: 'Take action' },
+  ];
+  const committee = [
+    { id: 'k1', category: 'Take action', audience: { committee: true } },
+    { id: 'ks', category: 'Share your story', audience: { committee: true } },
+  ];
+  const options = { featuredCategory: 'Share your story', slots: 6, spot: 0.5 };
+  const ids = (list) => list.map((p) => p.id);
+
+  // File order, with the first story post moved to the middle of the top 6.
+  assert.deepEqual(ids(arrangePosts(posts, null, options)), ['a', 'b', 'c', 's1', 'd', 's2', 'e', 'f', 'g']);
+  // Whichever story post the shuffle ranks first is the one that is featured.
+  const rank = new Map(ids(posts).map((id, i) => [id, id === 's2' ? -1 : i]));
+  assert.equal(arrangePosts(posts, rank, { ...options, spot: 0 })[0].id, 's2');
+  // With committee posts, the story post sits right behind them, whatever the spot.
+  for (const spot of [0, 0.5, 0.99]) {
+    assert.deepEqual(ids(arrangePosts([...posts, ...committee], null, { ...options, spot })).slice(0, 3), ['k1', 'ks', 's1']);
+  }
+  // No featured category: nothing is moved.
+  assert.deepEqual(ids(arrangePosts(posts, null)), ids(posts));
+  // A category with no posts: nothing is moved.
+  assert.deepEqual(ids(arrangePosts(posts, null, { ...options, featuredCategory: 'Nope' })), ids(posts));
+
+  // Whatever the shuffle and the layout, a story post is in the first two rows.
+  for (let run = 0; run < 300; run++) {
+    const random = new Map(ids(posts).map((id) => [id, Math.random()]));
+    for (const columns of [1, 2, 3]) {
+      const order = ids(arrangePosts(posts, random, { featuredCategory: 'Share your story', slots: columns * 2, spot: Math.random() }));
+      const first = order.findIndex((id) => id.startsWith('s'));
+      assert.ok(first < columns * 2, `story post at ${first} with ${columns} across`);
+      assert.equal(new Set(order).size, posts.length);
+    }
+  }
+});
+
 test('the shipped data files are consistent', async () => {
   const members = JSON.parse(await readFile(new URL('../data/members.json', import.meta.url), 'utf8'));
   const posts = JSON.parse(await readFile(new URL('../data/posts.json', import.meta.url), 'utf8')).posts;
