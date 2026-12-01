@@ -7,13 +7,16 @@
 //              (LinkedIn does not document this link, so a copy button is kept as a backup.)
 //   Facebook   Does not allow any website to fill in post text. Copy and paste only.
 //   Instagram  Posts can only be started inside Instagram. Copy and paste only.
+//   Bluesky    A link can open a new post with the text already written.
+//              We have no Bluesky accounts on file for members of Congress, so the
+//              member's name is filled in and the advocate turns it into a tag.
 //   Images     No platform lets a website attach an image to someone's post.
 //              On a computer we copy the image so it can be pasted in; everywhere
 //              a download button is offered.
 
 import { fullTitle } from './members.js';
 
-export const PLATFORM_ORDER = ['x', 'facebook', 'linkedin', 'instagram'];
+export const PLATFORM_ORDER = ['x', 'facebook', 'linkedin', 'instagram', 'bluesky'];
 
 export const PLATFORMS = {
   x: {
@@ -40,6 +43,12 @@ export const PLATFORMS = {
     needsImage: true,
     summary: 'Instagram posts start inside Instagram, so we copy your caption to your clipboard and give you the image.',
   },
+  bluesky: {
+    name: 'Bluesky',
+    clickToPost: true,
+    needsImage: false,
+    summary: 'Bluesky lets us write the post for you. One click opens it, ready for you to tag and post.',
+  },
 };
 
 /** The link behind the "Open ..." button. */
@@ -50,6 +59,7 @@ export function shareUrl(platform, text) {
   if (platform === 'linkedin') return `https://www.linkedin.com/feed/?shareActive=true&text=${encoded}`;
   if (platform === 'facebook') return 'https://www.facebook.com/';
   if (platform === 'instagram') return 'https://www.instagram.com/';
+  if (platform === 'bluesky') return `https://bsky.app/intent/compose?text=${encoded}`;
   throw new Error(`Unknown platform: ${platform}`);
 }
 
@@ -72,7 +82,7 @@ function link(href, label) {
   return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
 }
 
-/** The per-member helper list shown in the Facebook and LinkedIn tagging step. */
+/** The per-member helper list shown in the Facebook, LinkedIn and Bluesky tagging step. */
 function tagHelper(members, platform) {
   const items = members.map((m) => {
     const who = `<strong>${esc(fullTitle(m))}</strong>`;
@@ -80,6 +90,11 @@ function tagHelper(members, platform) {
       return m.fb
         ? `<li>${who}: pick the Page at ${link(`https://www.facebook.com/${m.fb}`, `facebook.com/${m.fb}`)}</li>`
         : `<li>${who}: we do not have an official Facebook Page on file. Leave the name as plain text.</li>`;
+    }
+    if (platform === 'bluesky') {
+      return m.bsky
+        ? `<li>${who}: pick the account ${link(`https://bsky.app/profile/${m.bsky}`, `@${m.bsky}`)}</li>`
+        : `<li>${who}: pick the account that shows their current office.</li>`;
     }
     return m.li
       ? `<li>${who}: pick the profile at ${link(m.li, m.li.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))}</li>`
@@ -109,6 +124,7 @@ function openAction(platform) {
     linkedin: 'Open LinkedIn with my post',
     facebook: 'Open Facebook',
     instagram: 'Open Instagram',
+    bluesky: 'Open Bluesky with my post',
   };
   return { action: 'open', label: labels[platform] };
 }
@@ -148,7 +164,7 @@ function confirmStep({ phone, tap }) {
  * The numbered steps for one platform.
  *
  * ctx:
- *   platform      "x" | "facebook" | "linkedin" | "instagram"
+ *   platform      "x" | "facebook" | "linkedin" | "instagram" | "bluesky"
  *   device        "computer" | "phone"
  *   hasImage      the post comes with an image
  *   canCopyImage  this browser can copy an image to the clipboard
@@ -169,7 +185,7 @@ export function buildSteps(ctx) {
   if (platform === 'instagram' && !hasImage) {
     return {
       available: false,
-      reason: 'This post is text only, and every Instagram post needs an image. Choose X, Facebook or LinkedIn for this one.',
+      reason: 'This post is text only, and every Instagram post needs an image. Choose X, Facebook, LinkedIn or Bluesky for this one.',
       steps: [],
     };
   }
@@ -291,6 +307,33 @@ export function buildSteps(ctx) {
     steps.push({
       title: 'Share',
       html: `${tap} <strong>Share</strong>${phone ? '' : ' in the top right corner'}.`,
+    });
+  }
+
+  if (platform === 'bluesky') {
+    if (hasImage) steps.push(imageStep(shared));
+    steps.push({
+      title: 'Open Bluesky with your post already written',
+      html: `${tap} the button below. Bluesky opens ${phone ? '' : 'in a new tab '}with a new post filled in. If Bluesky asks you to sign in, sign in first. If the post box opens empty, use <strong>Copy post text</strong> under "Need a hand?" below and paste it in.`,
+      actions: [openAction('bluesky')],
+    });
+    if (hasImage) {
+      steps.push({
+        title: 'Add the image',
+        html: phone
+          ? 'Tap the <strong>picture icon</strong> at the bottom of the post screen, then choose the image you just saved.'
+          : canCopyImage
+            ? `In the Bluesky tab, click once inside your post text, then press ${paste} on your keyboard. The image appears under your text. If you downloaded the image instead, click the <strong>picture icon</strong> under the text and choose it from your Downloads folder.`
+            : 'In the Bluesky tab, click the <strong>picture icon</strong> under your post text, then choose the image from your Downloads folder.',
+      });
+    }
+    steps.push({
+      title: 'Tag your members of Congress',
+      html: `Bluesky only creates a tag when you choose the account from its own list. For each name below: delete the name from your post, type <strong>@</strong> and start typing the name, then ${tap.toLowerCase()} the right account when it appears.${tagHelper(members, 'bluesky')}Not every member of Congress is on Bluesky. If someone does not appear in the list, type their name back in as plain text.`,
+    });
+    steps.push({
+      title: 'Post',
+      html: `${tap} the <strong>Post</strong> button.`,
     });
   }
 

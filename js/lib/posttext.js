@@ -6,12 +6,13 @@ import { fullTitle } from './members.js';
 export const MEMBERS_TOKEN = '{{members}}';
 export const MEMBERS_PLACEHOLDER = '[your members of Congress]';
 export const X_LIMIT = 280;
+export const BLUESKY_LIMIT = 300;
 
 /**
  * How one member appears in the post on one platform.
  *
  * X and Instagram turn "@handle" into a real tag on their own, so we write the handle.
- * Facebook and LinkedIn only create a tag when the person picks the account from
+ * Facebook, LinkedIn and Bluesky only create a tag when the person picks the account from
  * the platform's own list while typing, so we write the member's name and the
  * instructions walk the advocate through tagging.
  *
@@ -31,7 +32,19 @@ function joinNames(parts) {
 
 /** The wording used for a post on a platform, before members are filled in. */
 export function templateFor(post, platform) {
-  return (post.textByPlatform && post.textByPlatform[platform]) || post.text || '';
+  const byPlatform = post.textByPlatform || {};
+  // Bluesky posts are short like X posts, so a post's X wording is used there too
+  // unless it has wording of its own.
+  const short = platform === 'bluesky' ? byPlatform.bluesky || byPlatform.x : byPlatform[platform];
+  return short || post.text || '';
+}
+
+/** Length the way Bluesky counts it: each visible character is one. */
+export function blueskyLength(text) {
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    return [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)].length;
+  }
+  return [...text].length;
 }
 
 /**

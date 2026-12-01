@@ -3,7 +3,7 @@
 A library of ready-to-share social media posts for Alzheimer's Impact Movement
 advocates. An advocate enters a ZIP code, picks a post, and gets that post with
 their own members of Congress tagged, plus step-by-step directions for X,
-Facebook, LinkedIn or Instagram. A counter celebrates every share.
+Facebook, LinkedIn, Instagram or Bluesky. A counter celebrates every share.
 
 The posts are the ASAP Act year-end package posts from the November 2026 social
 media post draft, and each one tags the advocate's House member. Each post has
@@ -34,13 +34,19 @@ one permits and writes the directions around the rest.
 | **LinkedIn** | Click to post: opens LinkedIn with the post written | Member names are filled in; the advocate turns each into a tag | Copied to the clipboard to paste in (computer), or saved to the phone |
 | **Facebook** | Copied to the clipboard to paste | Member names are filled in; the advocate turns each into a tag, guided to the official Page | Download button |
 | **Instagram** | Caption copied to the clipboard to paste | Real @handles, tagged automatically | Download button |
+| **Bluesky** | Click to post: opens Bluesky with the post written | Member names are filled in; the advocate turns each into a tag | Copied to the clipboard to paste in (computer), or saved to the phone |
 
 Things worth knowing before launch:
 
-- **Facebook and LinkedIn tags cannot be pre-made.** Both platforms only create
-  a tag when the person picks the account from the platform's own list while
+- **Facebook, LinkedIn and Bluesky tags cannot be pre-made.** These platforms only
+  create a tag when the person picks the account from the platform's own list while
   typing. The tool fills in each member's name and the directions walk the
   advocate through tagging. For Facebook it shows the official Page to pick.
+- **Bluesky accounts are not on file at all.** The member data has no Bluesky
+  handles, and many members of Congress are not on Bluesky. The post carries the
+  member's name and the directions tell the advocate to leave it as plain text
+  if no account comes up. Bluesky posts are limited to 300 characters, so a post
+  with a shorter X version uses that version on Bluesky too.
 - **LinkedIn accounts are not in the public data.** Add them by hand in
   `data/handle-overrides.json` if you want the directions to point to them.
 - **LinkedIn's click-to-post link is not documented by LinkedIn.** It works

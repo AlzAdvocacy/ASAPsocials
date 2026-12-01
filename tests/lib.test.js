@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../js/lib/members.js';
-import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER } from '../js/lib/posttext.js';
+import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
 import { indexCampaign, qualifies, isRestricted, fillCommittee, repFacts, arrangePosts, isCommitteePost } from '../js/lib/audience.js';
@@ -80,6 +80,23 @@ test('share links carry the text for X and LinkedIn only', () => {
   assert.ok(shareUrl('linkedin', text).startsWith('https://www.linkedin.com/feed/?shareActive=true&text=Alzheimer%27s'));
   assert.equal(shareUrl('facebook', text), 'https://www.facebook.com/');
   assert.equal(shareUrl('instagram', text), 'https://www.instagram.com/');
+});
+
+test('Bluesky opens with the post written and fills in names for the advocate to tag', () => {
+  assert.equal(PLATFORM_ORDER[PLATFORM_ORDER.length - 1], 'bluesky', 'Bluesky is the last option');
+  assert.equal(shareUrl('bluesky', "Alzheimer's & more #ENDALZ"), 'https://bsky.app/intent/compose?text=Alzheimer%27s%20%26%20more%20%23ENDALZ');
+
+  // No Bluesky accounts are on file, so the member's name is written, like LinkedIn.
+  assert.deepEqual(mentionFor(rep, 'bluesky'), { text: 'Rep. Cy Three', live: false });
+  const post = { id: 'p', text: 'A long version for Facebook. {{members}}', textByPlatform: { x: 'Short. {{members}}' } };
+  assert.equal(templateFor(post, 'bluesky'), 'Short. {{members}}', 'the short X wording is used on Bluesky');
+  assert.equal(templateFor({ ...post, textByPlatform: { x: 'Short.', bluesky: 'Its own.' } }, 'bluesky'), 'Its own.');
+  assert.equal(templateFor(post, 'facebook'), post.text);
+  assert.equal(renderPost(post, [rep], 'bluesky').text, 'Short. Rep. Cy Three');
+
+  assert.equal(blueskyLength('abc'), 3);
+  const steps = buildSteps({ platform: 'bluesky', device: 'computer', hasImage: true, canCopyImage: true, members: [rep], pasteKeys: ['Ctrl', 'V'] });
+  assert.deepEqual(steps.steps.map((s) => s.title), ['Copy the image', 'Open Bluesky with your post already written', 'Add the image', 'Tag your members of Congress', 'Post', 'Come back and celebrate']);
 });
 
 test('every platform and device produces steps that end with the confirm button', () => {
@@ -243,6 +260,9 @@ test('the shipped data files are consistent', async () => {
     const x = (p.textByPlatform && p.textByPlatform.x) || p.text;
     const length = xLength(x.replace('{{members}}', '@RepStricklandWA').replace('{{committee}}', longest));
     assert.ok(length <= 280, `${p.id} is ${length} characters on X`);
+    // On Bluesky the member's name is written out, which is longer than a handle.
+    const sky = templateFor(p, 'bluesky').replace('{{members}}', 'Rep. Marjorie Taylor Greene Jr., III').replace('{{committee}}', longest);
+    assert.ok(blueskyLength(sky) <= BLUESKY_LIMIT, `${p.id} is ${blueskyLength(sky)} characters on Bluesky`);
   }
   assert.ok(index.cosponsors.size > 200);
 

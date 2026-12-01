@@ -121,6 +121,18 @@ try {
     assert.ok(href.startsWith('https://www.linkedin.com/feed/?shareActive=true&text='));
   });
 
+  await step('Bluesky: last tab, click-to-post link, name in the text', async () => {
+    const tabs = await page.locator('#platforms [data-platform]').evaluateAll((els) => els.map((el) => el.dataset.platform));
+    assert.deepEqual(tabs, ['x', 'facebook', 'linkedin', 'instagram', 'bluesky']);
+    await page.click('[data-platform="bluesky"]');
+    assert.match(await previewText(), /Rep\. /);
+    assert.match(await page.textContent('.preview__meta'), /of 300 characters/);
+    const href = await page.getAttribute('.steps [data-action="open"]', 'href');
+    assert.ok(href.startsWith('https://bsky.app/intent/compose?text='));
+    assert.match(decodeURIComponent(href), /#ASAPAct/);
+    assert.ok((await page.locator('.tag-helper li').count()) >= 1);
+  });
+
   await step('Instagram: caption copy and image download', async () => {
     await page.click('[data-platform="instagram"]');
     assert.equal(await page.locator('.steps [data-action="copy-text"]').count(), 1);

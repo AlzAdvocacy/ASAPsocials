@@ -27,7 +27,7 @@ const PORT = Number(process.env.PORT) || 8080;
 const COUNTS_FILE = process.env.COUNTS_FILE || path.join(ROOT, 'server', 'data', 'counts.json');
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '';
 
-const PLATFORMS = ['x', 'facebook', 'linkedin', 'instagram'];
+const PLATFORMS = ['x', 'facebook', 'linkedin', 'instagram', 'bluesky'];
 const PUBLIC_DIRS = ['css', 'js', 'data', 'assets'];
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

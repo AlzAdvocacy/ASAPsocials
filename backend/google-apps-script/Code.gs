@@ -13,7 +13,7 @@
  */
 
 var SHEET_NAME = 'Counts';
-var PLATFORMS = ['x', 'facebook', 'linkedin', 'instagram'];
+var PLATFORMS = ['x', 'facebook', 'linkedin', 'instagram', 'bluesky'];
 var POST_ID = /^[a-z0-9-]{1,80}$/;
 var MAX_POSTS = 500; // stops junk requests from filling the sheet
 

@@ -5,7 +5,7 @@
     "category: the filter button the post appears under.",
     "title: the headline on the library card. Advocates see it; it is not part of the post.",
     "text: the post itself. Write {{members}} wherever the advocate's members of Congress should be tagged. Tip: on X, do not start the post with {{members}}. A post that begins with a tag is treated like a reply and reaches fewer people.",
-    "textByPlatform (optional): different wording for one platform, for example a shorter version for X. Keys: x, facebook, linkedin, instagram.",
+    "textByPlatform (optional): different wording for one platform, for example a shorter version for X. Keys: x, facebook, linkedin, instagram, bluesky. Bluesky uses the x wording unless it has its own.",
     "targets: who gets tagged. \"all\" (both senators and the representative), \"senate\" or \"house\".",
     "image (optional): path to the graphic. Square 1080 x 1080 PNG works on all four platforms. Leave it out for a text-only post (Instagram is then switched off for that post).",
     "imageAlt: a short description of the image for people who use screen readers.",
