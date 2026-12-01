@@ -84,11 +84,13 @@ try {
     await page.waitForSelector('.members');
   });
 
-  await page.click('[data-open-btn="placeholder-ask-all"]');
+  await page.click('[data-open-btn="asap-poll"]');
   await page.waitForSelector('.steps');
 
   await step('X: handles in the text and a click-to-post link', async () => {
-    assert.match(await previewText(), /@\w+ @\w+ @\w+/);
+    // Posts tag the House member only, so there is one handle and no senators.
+    assert.match(await previewText(), /@\w+/);
+    assert.doesNotMatch(await previewText(), /@\w+ @\w+/);
     const href = await page.getAttribute('.steps [data-action="open"]', 'href');
     assert.ok(href.startsWith('https://x.com/intent/post?text='));
     assert.match(decodeURIComponent(href), /@\w+/);
@@ -103,7 +105,8 @@ try {
 
   await step('Facebook: names in the text, copied to the clipboard, download offered', async () => {
     await page.click('[data-platform="facebook"]');
-    assert.match(await previewText(), /Sen\. .+ and Rep\. /);
+    assert.match(await previewText(), /Rep\. /);
+    assert.doesNotMatch(await previewText(), /Sen\. /);
     await page.click('.steps [data-action="copy-text"]');
     await page.waitForSelector('.step.is-done');
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await previewText());
@@ -138,8 +141,8 @@ try {
     await page.click('[data-action="confirm"]');
     await page.waitForSelector('.cheer');
     const counter = await (await fetch(`${BASE}/api/counter?detail`)).json();
-    assert.equal(counter.counts['placeholder-ask-all'], 1);
-    assert.equal(counter.byPlatform['placeholder-ask-all'].x, 1);
+    assert.equal(counter.counts['asap-poll'], 1);
+    assert.equal(counter.byPlatform['asap-poll'].x, 1);
     await page.click('.cheer [data-platform="facebook"]');
     await page.click('[data-platform="x"]');
     assert.equal(await page.locator('[data-action="confirm"]').count(), 0, 'cannot count X twice');
@@ -147,20 +150,28 @@ try {
 
   await step('the library card shows the celebration', async () => {
     await page.click('#modal-close');
-    assert.match(await page.textContent('[data-chip="placeholder-ask-all"]'), /Shared 1 time/);
+    assert.match(await page.textContent('[data-chip="asap-poll"]'), /Shared 1 time/);
     assert.match(await page.textContent('#movement'), /1 post shared by advocates/);
   });
 
-  await step('text-only posts switch Instagram off', async () => {
-    await page.click('[data-open-btn="placeholder-text-only"]');
-    await page.click('[data-platform="instagram"]');
-    assert.match(await page.textContent('#modal-how'), /needs an image/);
-    await page.click('#modal-close');
+  // Every post in the library has an image right now, so this only runs if a text-only post is added.
+  const textOnly = await page.evaluate(async () => {
+    const { posts } = await (await fetch('data/posts.json')).json();
+    const post = posts.find((p) => !p.image);
+    return post ? post.id : null;
   });
+  if (textOnly) {
+    await step('text-only posts switch Instagram off', async () => {
+      await page.click(`[data-open-btn="${textOnly}"]`);
+      await page.click('[data-platform="instagram"]');
+      assert.match(await page.textContent('#modal-how'), /needs an image/);
+      await page.click('#modal-close');
+    });
+  }
 
   await step('a link with ?zip= and #post= opens ready to go', async () => {
     const fresh = await (await browser.newContext()).newPage();
-    await fresh.goto(`${BASE}/?zip=99501#post=placeholder-thank-you`);
+    await fresh.goto(`${BASE}/?zip=99501#post=asap-thank-cosponsor`);
     await fresh.waitForSelector('.steps');
     assert.match(await fresh.textContent('.preview__text'), /@\w+/);
     await fresh.context().close();
@@ -169,14 +180,14 @@ try {
   await step('without a shared counter the tool still works, with honest wording', async () => {
     const solo = await (await browser.newContext()).newPage();
     await solo.route('**/api/counter', (route) => route.fulfill({ status: 404, body: 'Not found' }));
-    await solo.goto(`${BASE}/?zip=99501#post=placeholder-thank-you`);
+    await solo.goto(`${BASE}/?zip=99501#post=asap-thank-cosponsor`);
     await solo.waitForSelector('.steps');
     await solo.click('[data-platform="facebook"]');
     await solo.click('.steps [data-action="copy-text"]');
     await solo.click('[data-action="confirm"]');
     await solo.waitForSelector('.cheer');
     await solo.click('#modal-close');
-    assert.match(await solo.textContent('[data-chip="placeholder-thank-you"]'), /You shared this/);
+    assert.match(await solo.textContent('[data-chip="asap-thank-cosponsor"]'), /You shared this/);
     assert.match(await solo.textContent('#movement'), /You have shared 1 post/);
     await solo.context().close();
   });

@@ -5,7 +5,9 @@ advocates. An advocate enters a ZIP code, picks a post, and gets that post with
 their own members of Congress tagged, plus step-by-step directions for X,
 Facebook, LinkedIn or Instagram. A counter celebrates every share.
 
-All post copy and graphics in this repository are **placeholders**.
+The posts are the ASAP Act year-end package posts from the November 2026 social
+media post draft, and each one tags the advocate's House member. The post
+graphics are still **placeholders**.
 
 ## What an advocate does
 
