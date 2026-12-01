@@ -5,7 +5,7 @@ import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT } from './lib/posttext.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
-import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease, formatCount } from './lib/celebrate.js';
+import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
 import { loadCounts, recordShare, alreadyShared, sharedPlatforms, counterMode } from './counter.js';
 
 const SAVED_ME = 'aimSocial.me';
@@ -38,7 +38,6 @@ const state = {
   zip: { status: 'empty', value: '', options: [], error: '', offerManual: false },
   counts: {},
   total: 0,
-  shownTotal: 0,
   filter: 'All',
   modal: null,
 };
@@ -304,38 +303,8 @@ function chipHtml(postId, large = false) {
   </span>`;
 }
 
-function renderMovement() {
-  const el = $('movement');
-  const m = movementMessage(state.total, { local: isLocal() });
-  const { percent } = nextMilestone(state.total);
-  const from = state.shownTotal;
-  state.shownTotal = state.total;
-  el.innerHTML = `
-    <span class="movement__emoji" aria-hidden="true">${m.emoji}</span>
-    <div class="movement__text">
-      <p class="movement__headline">${esc(m.headline)}</p>
-      <p class="movement__detail">${esc(m.detail)}</p>
-    </div>
-    <div class="movement__bar" aria-hidden="true"><span style="width:${percent}%"></span></div>`;
-
-  // Count the number up when it grows. Skipped for people who prefer less motion.
-  const headline = el.querySelector('.movement__headline');
-  if (!REDUCED_MOTION && state.total > from && from > 0) {
-    const target = m.headline;
-    const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / 700);
-      const value = Math.round(from + (state.total - from) * t);
-      headline.textContent = target.replace(formatCount(state.total), formatCount(value));
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }
-}
-
 async function refreshCounts() {
   applyCounts(await loadCounts());
-  renderMovement();
   document.querySelectorAll('[data-chip]').forEach((el) => {
     el.innerHTML = chipHtml(el.dataset.chip);
   });
@@ -746,7 +715,6 @@ async function confirmShare(button) {
   const result = await recordShare(m.post.id, m.platform);
   applyCounts(result);
   m.cheer = { message: thankYou(state.counts[m.post.id] || 1, { local: isLocal() }) };
-  renderMovement();
   document.querySelectorAll('[data-chip]').forEach((el) => {
     el.innerHTML = chipHtml(el.dataset.chip);
   });
@@ -947,13 +915,10 @@ async function init() {
   renderZip();
   renderFilters();
   renderGrid();
-  renderMovement();
 
   if (!state.delegation && linkZip.length === 5) lookupZip(linkZip, null);
 
   applyCounts(await loadCounts());
-  state.shownTotal = 0;
-  renderMovement();
   document.querySelectorAll('[data-chip]').forEach((el) => {
     el.innerHTML = chipHtml(el.dataset.chip);
   });

@@ -144,26 +144,6 @@ kbd {
 .member__text strong { color: var(--text-strong); }
 .member__text span { font-size: 0.9375rem; }
 
-/* ------------------------------------------------------- movement band */
-.movement { background: var(--surface-tint); border-bottom: 1px solid var(--alz-purple-10); }
-.movement__inner {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(160px, 320px);
-  align-items: center; gap: var(--space-4);
-  padding-top: var(--space-2); padding-bottom: var(--space-2); min-height: 3.75rem;
-}
-.movement__emoji { font-size: 1.75rem; line-height: 1; }
-.movement__headline { margin: 0; font-weight: var(--fw-extrabold); font-size: 1.125rem; color: var(--alz-purple); line-height: 1.2; font-variant-numeric: tabular-nums; }
-.movement__detail { margin: 0.1rem 0 0; font-size: 0.9375rem; }
-.movement__bar {
-  height: 14px; border-radius: var(--radius-pill); background: #fff;
-  border: 1px solid var(--alz-purple-25); overflow: hidden;
-}
-.movement__bar span {
-  display: block; height: 100%; border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--alz-purple), var(--alz-purple-75));
-  transition: width var(--dur-slow) var(--ease-out);
-}
-
 /* ------------------------------------------------------------ library */
 .library { padding-top: var(--space-5); padding-bottom: var(--space-8); }
 .library__head {
@@ -408,8 +388,6 @@ kbd {
   .hero__inner { grid-template-columns: 1fr; gap: var(--space-4); padding-top: var(--space-4); padding-bottom: var(--space-4); }
   .howto__inner { grid-template-columns: 1fr; gap: var(--space-2); }
   .howto__steps { grid-template-columns: 1fr; gap: var(--space-2); }
-  .movement__inner { grid-template-columns: auto minmax(0, 1fr); }
-  .movement__bar { grid-column: 1 / -1; }
   .modal { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
   /* On small screens the whole pop-up scrolls as one page, with the title and
      close button pinned to the top. */

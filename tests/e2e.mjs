@@ -152,7 +152,6 @@ try {
   await step('the library card shows the celebration', async () => {
     await page.click('#modal-close');
     assert.match(await page.textContent('[data-chip="asap-poll"]'), /Shared 1 time/);
-    assert.match(await page.textContent('#movement'), /1 post shared by advocates/);
   });
 
   // Every post in the library has an image right now, so this only runs if a text-only post is added.
@@ -189,7 +188,6 @@ try {
     await solo.waitForSelector('.cheer');
     await solo.click('#modal-close');
     assert.match(await solo.textContent('[data-chip="asap-thank-cosponsor"]'), /You shared this/);
-    assert.match(await solo.textContent('#movement'), /You have shared 1 post/);
     await solo.context().close();
   });
 

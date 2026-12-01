@@ -152,8 +152,8 @@ Limits of this data, stated plainly:
 
 ## The counter
 
-The counter shows how many times each post has been shared, plus a total with
-the next milestone to rally toward. Wording and emoji are always celebratory:
+The counter shows how many times each post has been shared. The page no longer
+shows an overall total or progress bar. Wording and emoji are always celebratory:
 a post with no shares yet says "Be the first to share this" with a seedling.
 The rules live in `js/lib/celebrate.js`.
 
