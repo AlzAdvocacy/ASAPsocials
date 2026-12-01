@@ -157,7 +157,7 @@ try {
   // Every post in the library has an image right now, so this only runs if a text-only post is added.
   const textOnly = await page.evaluate(async () => {
     const { posts } = await (await fetch('data/posts.json')).json();
-    const post = posts.find((p) => !p.image);
+    const post = posts.find((p) => !p.image && !p.audience);
     return post ? post.id : null;
   });
   if (textOnly) {
@@ -168,6 +168,52 @@ try {
       await page.click('#modal-close');
     });
   }
+
+  await step('cosponsor and committee posts only show for districts that qualify', async () => {
+    const shown = async (zip) => {
+      const p = await (await browser.newContext()).newPage();
+      await p.goto(`${BASE}/?zip=${zip}`);
+      await p.waitForSelector('.members');
+      const ids = await p.locator('[data-open-btn]').evaluateAll((els) => els.map((el) => el.dataset.openBtn));
+      const text = await p.textContent('#grid');
+      await p.context().close();
+      return { ids, text };
+    };
+    // Before a ZIP code: no limited posts.
+    const none = await page.context().browser().newContext().then((c) => c.newPage());
+    await none.goto(BASE);
+    await none.waitForSelector('.post-card');
+    const before = await none.locator('[data-open-btn]').evaluateAll((els) => els.map((el) => el.dataset.openBtn));
+    assert.ok(!before.some((id) => id.includes('committee') || id.includes('thank')));
+    await none.context().close();
+
+    // NJ-7: on Energy & Commerce and a cosponsor. Sees everything, with the committee named.
+    const both = await shown('07023');
+    assert.ok(both.ids.includes('asap-committee-poll') && both.ids.includes('asap-committee-thank-cosponsor') && both.ids.includes('asap-thank-cosponsor'));
+    assert.match(both.text, /member of the Energy & Commerce Committee/);
+    // TX-19: on Ways & Means, not a cosponsor. Committee posts, no thank-you posts.
+    const committeeOnly = await shown('76388');
+    assert.ok(committeeOnly.ids.includes('asap-committee-poll'));
+    assert.ok(!committeeOnly.ids.some((id) => id.includes('thank')));
+    assert.match(committeeOnly.text, /member of the Ways & Means Committee/);
+    // IL-13: a cosponsor, not on either committee. Thank-you post, no committee posts.
+    const cosponsorOnly = await shown('62701');
+    assert.ok(cosponsorOnly.ids.includes('asap-thank-cosponsor'));
+    assert.ok(!cosponsorOnly.ids.some((id) => id.includes('committee')));
+    // NJ-6: neither. Only the posts for everyone.
+    const neither = await shown('07001');
+    assert.ok(!neither.ids.some((id) => id.includes('committee') || id.includes('thank')));
+    assert.equal(neither.ids.length, 14);
+  });
+
+  await step('a link to a limited post does not open for a district that does not qualify', async () => {
+    const p = await (await browser.newContext()).newPage();
+    await p.goto(`${BASE}/?zip=07001#post=asap-committee-poll`);
+    await p.waitForSelector('.members');
+    await p.waitForTimeout(300);
+    assert.equal(await p.locator('.steps').count(), 0);
+    await p.context().close();
+  });
 
   await step('a link with ?zip= and #post= opens ready to go', async () => {
     const fresh = await (await browser.newContext()).newPage();

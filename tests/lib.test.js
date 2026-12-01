@@ -7,6 +7,7 @@ import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../
 import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER } from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
+import { indexCampaign, qualifies, isRestricted, fillCommittee, repFacts } from '../js/lib/audience.js';
 
 const sen1 = { id: 'A1', name: 'Ada One', last: 'One', title: 'Sen.', x: 'SenOne', fb: 'SenatorOne', ig: 'sen.one', li: null };
 const sen2 = { id: 'B2', name: 'Bo Two', last: 'Two', title: 'Sen.', x: null, fb: null, ig: null, li: null };
@@ -142,6 +143,47 @@ test('milestones always lie ahead and counts never go down', () => {
   assert.equal(neverDecrease(undefined, 3), 3);
 });
 
+test('posts limited to some advocates only show when the representative qualifies', () => {
+  const index = indexCampaign({
+    cosponsors: [{ id: 'C3' }, { id: 'D4' }],
+    committees: [{ key: 'ec', name: 'Energy & Commerce', members: [{ id: 'D4' }, { id: 'E5' }] }],
+  });
+  const onlyCosponsor = { id: 'C3' };
+  const committeeCosponsor = { id: 'D4' };
+  const onlyCommittee = { id: 'E5' };
+  const neither = { id: 'F6' };
+
+  const open = { id: 'a', text: '{{members}}' };
+  const thank = { id: 'b', text: '{{members}}', audience: { cosponsor: true } };
+  const committee = { id: 'c', text: '{{members}} {{committee}}', audience: { committee: true } };
+  const both = { id: 'd', text: '{{members}}', audience: { committee: true, cosponsor: true } };
+  const offCommittee = { id: 'e', text: '{{members}}', audience: { committee: false } };
+
+  assert.equal(isRestricted(open), false);
+  assert.equal(isRestricted(thank), true);
+
+  // Posts for everyone always show, even before a ZIP code is entered.
+  assert.equal(qualifies(open, null, index), true);
+  assert.equal(qualifies(open, neither, null), true);
+
+  // Limited posts stay hidden with no representative, a vacant seat or no campaign file.
+  for (const post of [thank, committee, both]) {
+    assert.equal(qualifies(post, null, index), false);
+    assert.equal(qualifies(post, committeeCosponsor, null), false);
+  }
+
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(thank, r, index)), [true, true, false, false]);
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(committee, r, index)), [false, true, true, false]);
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(both, r, index)), [false, true, false, false]);
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(offCommittee, r, index)), [true, false, false, true]);
+
+  assert.deepEqual(repFacts(committeeCosponsor, index), { cosponsor: true, committee: 'Energy & Commerce' });
+  const filledPost = fillCommittee({ ...committee, textByPlatform: { x: 'short {{committee}}' } }, onlyCommittee, index);
+  assert.equal(filledPost.text, '{{members}} Energy & Commerce');
+  assert.equal(filledPost.textByPlatform.x, 'short Energy & Commerce');
+  assert.equal(committee.text, '{{members}} {{committee}}', 'the original post is not changed');
+});
+
 test('the shipped data files are consistent', async () => {
   const members = JSON.parse(await readFile(new URL('../data/members.json', import.meta.url), 'utf8'));
   const posts = JSON.parse(await readFile(new URL('../data/posts.json', import.meta.url), 'utf8')).posts;
@@ -154,6 +196,28 @@ test('the shipped data files are consistent', async () => {
     assert.ok(['all', 'senate', 'house'].includes(p.targets || 'all'));
     if (p.image) await readFile(new URL(`../${p.image}`, import.meta.url));
   }
+
+  // Who qualifies for the limited posts.
+  const campaign = JSON.parse(await readFile(new URL('../data/campaign.json', import.meta.url), 'utf8'));
+  const houseIds = new Set(Object.values(members.states).flatMap((s) => Object.values(s.rep)).filter(Boolean).map((r) => r.id));
+  const listed = [...campaign.cosponsors, ...campaign.committees.flatMap((c) => c.members)];
+  for (const m of listed) assert.ok(houseIds.has(m.id), `${m.name} (${m.id}) in campaign.json is a current House member`);
+  const seats = campaign.committees.flatMap((c) => c.members.map((m) => m.id));
+  assert.equal(new Set(seats).size, seats.length, 'nobody is listed on two committees');
+  for (const p of posts) {
+    const usesCommittee = JSON.stringify(p).includes('{{committee}}');
+    if (usesCommittee) assert.equal(p.audience && p.audience.committee, true, `${p.id} names a committee, so it must be limited to committee members`);
+    if (p.audience) assert.equal(p.targets, 'house', `${p.id} is limited by House member, so it must tag the House member`);
+  }
+  // Every post still fits X once a long handle and the longest committee name are filled in.
+  const index = indexCampaign(campaign);
+  const longest = campaign.committees.map((c) => c.name).sort((a, b) => b.length - a.length)[0];
+  for (const p of posts) {
+    const x = (p.textByPlatform && p.textByPlatform.x) || p.text;
+    const length = xLength(x.replace('{{members}}', '@RepStricklandWA').replace('{{committee}}', longest));
+    assert.ok(length <= 280, `${p.id} is ${length} characters on X`);
+  }
+  assert.ok(index.cosponsors.size > 200);
 
   let checked = 0;
   for (let digit = 0; digit < 10; digit++) {

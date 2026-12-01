@@ -172,6 +172,8 @@ kbd {
 
 .post-card { display: flex; flex-direction: column; cursor: pointer; }
 .post-card__media { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: var(--alz-purple-10); border-bottom: 1px solid var(--border); }
+/* Images that are not square are shown whole instead of cropped to the card. */
+.post-card__media--fit { object-fit: contain; }
 .post-card__media--text {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
   color: var(--alz-purple); font-weight: var(--fw-bold);

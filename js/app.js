@@ -4,6 +4,7 @@
 import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT } from './lib/posttext.js';
+import { indexCampaign, qualifies, isRestricted, fillCommittee } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
 import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
 import { loadCounts, recordShare, alreadyShared, sharedPlatforms, counterMode } from './counter.js';
@@ -33,6 +34,7 @@ const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').mat
 
 const state = {
   posts: [],
+  campaign: null, // who qualifies for the posts that are limited to some advocates
   data: null,
   delegation: null,
   zip: { status: 'empty', value: '', options: [], error: '', offerManual: false },
@@ -243,8 +245,12 @@ function setDelegation(stateAbbr, district, zip) {
   state.zip = { status: 'found', value: zip || '', options: [], error: '' };
   writeSaved({ zip: zip || '', state: stateAbbr, district: String(district) });
   renderZip();
-  renderGrid();
-  if (state.modal) renderModal({ focusHow: true });
+  refreshLibrary();
+  if (state.modal && !qualifies(state.modal.post, currentRep(), state.campaign)) {
+    // The open post turned out not to fit this advocate's representative.
+    closeModal();
+    toast(NOT_FOR_YOU);
+  } else if (state.modal) renderModal({ focusHow: true });
   return true;
 }
 
@@ -283,7 +289,7 @@ function resetZip(source) {
   state.zip = { status: 'empty', value: '', options: [], error: '' };
   writeSaved(null);
   renderZip({ focus: source });
-  renderGrid();
+  refreshLibrary();
   if (state.modal) renderModal();
 }
 
@@ -322,6 +328,26 @@ function segmentsHtml(segments) {
     .join('');
 }
 
+/** The advocate's House member, or null before a ZIP code is entered or when the seat is vacant. */
+function currentRep() {
+  return (state.delegation && state.delegation.rep) || null;
+}
+
+/** The posts this advocate should see. Posts limited to some advocates stay hidden until they qualify. */
+function visiblePosts() {
+  return state.posts.filter((p) => qualifies(p, currentRep(), state.campaign));
+}
+
+/** The post with {{committee}} replaced by the representative's committee. */
+function filled(post) {
+  return fillCommittee(post, currentRep(), state.campaign);
+}
+
+function refreshLibrary() {
+  renderFilters();
+  renderGrid();
+}
+
 function membersForPost(post) {
   return targetMembers(state.delegation, post.targets);
 }
@@ -332,20 +358,30 @@ function targetLabel(post) {
   return 'Tags all your members';
 }
 
+function imageSize(post) {
+  return { width: Number(post.imageWidth) || 1080, height: Number(post.imageHeight) || 1080 };
+}
+function imageIsSquare(post) {
+  const { width, height } = imageSize(post);
+  return width === height;
+}
+
 function renderFilters() {
-  const categories = ['All', ...new Set(state.posts.map((p) => p.category).filter(Boolean))];
+  const categories = ['All', ...new Set(visiblePosts().map((p) => p.category).filter(Boolean))];
+  // A filter can empty out when the ZIP code changes (for example "Say thank you").
+  if (!categories.includes(state.filter)) state.filter = 'All';
   $('filters').innerHTML = categories
     .map((c) => `<button type="button" class="filter${c === state.filter ? ' is-active' : ''}" data-filter="${esc(c)}" aria-pressed="${c === state.filter}">${esc(c)}</button>`)
     .join('');
 }
 
 function renderGrid() {
-  const posts = state.posts.filter((p) => state.filter === 'All' || p.category === state.filter);
+  const posts = visiblePosts().filter((p) => state.filter === 'All' || p.category === state.filter);
   $('grid').innerHTML = posts
     .map((post) => {
-      const { segments } = renderPost(post, membersForPost(post), 'x');
+      const { segments } = renderPost(filled(post), membersForPost(post), 'x');
       const media = post.image
-        ? `<img class="post-card__media" src="${esc(post.image)}" alt="${esc(post.imageAlt || '')}" loading="lazy" width="1080" height="1080">`
+        ? `<img class="post-card__media${imageIsSquare(post) ? '' : ' post-card__media--fit'}" src="${esc(post.image)}" alt="${esc(post.imageAlt || '')}" loading="lazy" width="${imageSize(post).width}" height="${imageSize(post).height}">`
         : `<div class="post-card__media post-card__media--text" aria-hidden="true">${ICONS.quote}<span>Text-only post</span></div>`;
       return `<article class="alz-card alz-card--hover post-card" data-open="${esc(post.id)}">
         ${media}
@@ -389,9 +425,17 @@ async function preparePng(url) {
   });
 }
 
+const NOT_FOR_YOU = 'That post is written for a different member of Congress. Here are the posts for yours.';
+
 function openModal(postId, trigger) {
   const post = state.posts.find((p) => p.id === postId);
   if (!post) return;
+  // A link can point at a post that is limited to some advocates. Before a ZIP
+  // code is entered we cannot tell, so the pop-up opens and asks for it first.
+  if (isRestricted(post) && state.delegation && !qualifies(post, currentRep(), state.campaign)) {
+    toast(NOT_FOR_YOU);
+    return;
+  }
   state.modal = {
     post,
     platform: 'x',
@@ -445,7 +489,7 @@ function renderPlatforms() {
 function renderPreview() {
   const m = state.modal;
   const members = membersForPost(m.post);
-  const { text, segments } = renderPost(m.post, members, m.platform);
+  const { text, segments } = renderPost(filled(m.post), members, m.platform);
   const name = PLATFORMS[m.platform].name;
 
   let meta = '';
@@ -474,7 +518,7 @@ function renderPreview() {
         <span class="preview__who"><strong>Your post on ${esc(name)}</strong><span>Preview</span></span>
       </div>
       <p class="preview__text">${segmentsHtml(segments)}</p>
-      ${m.post.image ? `<img class="preview__image" src="${esc(m.post.image)}" alt="${esc(m.post.imageAlt || '')}" width="1080" height="1080">` : ''}
+      ${m.post.image ? `<img class="preview__image" src="${esc(m.post.image)}" alt="${esc(m.post.imageAlt || '')}" width="${imageSize(m.post).width}" height="${imageSize(m.post).height}">` : ''}
     </div>
     ${meta}
     ${tagging}`;
@@ -540,7 +584,7 @@ function renderHow({ focus } = {}) {
   }
 
   const members = membersForPost(m.post);
-  const { text } = renderPost(m.post, members, m.platform);
+  const { text } = renderPost(filled(m.post), members, m.platform);
   const result = buildSteps({
     platform: m.platform,
     device: m.device,
@@ -730,7 +774,7 @@ async function handleAction(el) {
   const members = membersForPost(m.post);
 
   if (action === 'copy-text') {
-    const { text } = renderPost(m.post, members, m.platform);
+    const { text } = renderPost(filled(m.post), members, m.platform);
     const ok = await copyText(text);
     if (ok) {
       flashLabel(el, 'Copied!');
@@ -884,12 +928,15 @@ async function init() {
 
   let postsFile;
   try {
-    const [posts, members] = await Promise.all([
+    const [posts, members, campaign] = await Promise.all([
       fetch('data/posts.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('posts')))),
       fetch('data/members.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('members')))),
+      // Without this file the posts limited to some advocates simply stay hidden.
+      fetch('data/campaign.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     postsFile = posts;
     state.data = members;
+    state.campaign = campaign ? indexCampaign(campaign) : null;
   } catch {
     $('library-status').textContent = 'We could not load the posts. Please check your connection and reload the page.';
     return;

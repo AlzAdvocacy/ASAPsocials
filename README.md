@@ -6,8 +6,10 @@ their own members of Congress tagged, plus step-by-step directions for X,
 Facebook, LinkedIn or Instagram. A counter celebrates every share.
 
 The posts are the ASAP Act year-end package posts from the November 2026 social
-media post draft, and each one tags the advocate's House member. The post
-graphics are still **placeholders**.
+media post draft, and each one tags the advocate's House member. Each post has
+its graphic from the November 2026 set, except the 2 personal story posts, which
+are text only. The copy and the graphics are both still marked as drafts for
+review. The `placeholder-*.png` files in `assets/posts/` are no longer used.
 
 ## What an advocate does
 
@@ -95,6 +97,36 @@ Edit `data/posts.json`. Each post looks like this:
 - Keep X posts short. Three tags can use around 50 of the 280 characters. The
   pop-up shows a running count and warns when a post is too long.
 
+## Posts that only some advocates see
+
+Some posts only make sense for certain House members, so they appear only for
+advocates whose representative qualifies. They stay hidden until a ZIP code is
+entered.
+
+| In `posts.json` | Who sees the post |
+| --- | --- |
+| `"audience": { "cosponsor": true }` | Advocates whose representative sponsors or cosponsors the ASAP Act |
+| `"audience": { "committee": true }` | Advocates whose representative sits on House Energy & Commerce or House Ways & Means (not the Chairs or Ranking Members) |
+| Both together | Advocates whose representative is on one of those committees and cosponsors |
+
+In a committee post, `{{committee}}` becomes the name of the representative's
+committee.
+
+Who qualifies is listed in `data/campaign.json`. **Update it when a member signs
+on as a cosponsor**, and change its `asOf` date. Until then that member's
+constituents do not see the thank-you posts. The list was built on November 30,
+2026 from the Congress.gov sponsor and cosponsor list for H.R. 6130, and the
+committee lists come from the November 2026 social media post draft.
+
+Limits worth knowing:
+
+- The check uses the House member only. Senators are not part of it.
+- In a ZIP code that covers more than one district, the advocate picks their
+  representative first, and the posts follow that choice.
+- An advocate whose House seat is vacant sees only the posts for everyone.
+- A link straight to a limited post (`#post=...`) does not open for an advocate
+  whose representative does not qualify. They see a short note and the library.
+
 ## Links you can use in emails
 
 - `?zip=60614` fills in the ZIP code, so a mail-merge field can skip that step.
@@ -108,6 +140,7 @@ Edit `data/posts.json`. Each post looks like this:
 | `data/members.json` | Current members and their X, Facebook and Instagram accounts | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators), a volunteer-maintained public domain dataset of official accounts |
 | `data/zips/0.json` to `9.json` | ZIP code to congressional district | [us-zipcodes-congress](https://github.com/OpenSourceActivismTech/us-zipcodes-congress) `zccd.csv`, built from U.S. Census files for the 119th Congress |
 | `data/handle-overrides.json` | Staff corrections and additions, including the results of a cross-check against Quorum | You |
+| `data/campaign.json` | House cosponsors of the ASAP Act and the members of the two House committees, used to decide who sees the limited posts | Congress.gov and the November 2026 post draft, kept up to date by you |
 
 Refresh the data:
 
@@ -232,6 +265,7 @@ js/app.js                       page behavior
 js/counter.js                   talks to the counter
 js/lib/members.js               ZIP code to members
 js/lib/posttext.js              fills tags into posts
+js/lib/audience.js              decides who sees the posts limited to some advocates
 js/lib/platforms.js             share links and step-by-step directions
 js/lib/celebrate.js             counter wording, emoji and milestones
 data/                           posts, members, ZIP codes, overrides
