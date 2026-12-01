@@ -7,7 +7,7 @@ import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../
 import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER } from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
-import { indexCampaign, qualifies, isRestricted, fillCommittee, repFacts } from '../js/lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, fillCommittee, repFacts, arrangePosts, isCommitteePost } from '../js/lib/audience.js';
 
 const sen1 = { id: 'A1', name: 'Ada One', last: 'One', title: 'Sen.', x: 'SenOne', fb: 'SenatorOne', ig: 'sen.one', li: null };
 const sen2 = { id: 'B2', name: 'Bo Two', last: 'Two', title: 'Sen.', x: null, fb: null, ig: null, li: null };
@@ -182,6 +182,33 @@ test('posts limited to some advocates only show when the representative qualifie
   assert.equal(filledPost.text, '{{members}} Energy & Commerce');
   assert.equal(filledPost.textByPlatform.x, 'short Energy & Commerce');
   assert.equal(committee.text, '{{members}} {{committee}}', 'the original post is not changed');
+});
+
+test('committee posts come first and the rest follow the shuffle', () => {
+  const posts = [
+    { id: 'a' },
+    { id: 'c1', audience: { committee: true } },
+    { id: 'b', audience: { cosponsor: true } },
+    { id: 'c2', audience: { committee: true, cosponsor: true } },
+    { id: 'd', audience: { committee: false } },
+  ];
+  assert.deepEqual(posts.map(isCommitteePost), [false, true, false, true, false]);
+
+  const rank = new Map([['a', 0.9], ['c1', 0.8], ['b', 0.1], ['c2', 0.2], ['d', 0.5]]);
+  assert.deepEqual(arrangePosts(posts, rank).map((p) => p.id), ['c2', 'c1', 'b', 'd', 'a']);
+
+  // With no shuffle the file order is kept, committee posts still first.
+  assert.deepEqual(arrangePosts(posts, null).map((p) => p.id), ['c1', 'c2', 'a', 'b', 'd']);
+  // The list handed in is not changed.
+  assert.deepEqual(posts.map((p) => p.id), ['a', 'c1', 'b', 'c2', 'd']);
+
+  // Whatever the shuffle, committee posts never fall below the others.
+  for (let run = 0; run < 200; run++) {
+    const random = new Map(posts.map((p) => [p.id, Math.random()]));
+    const order = arrangePosts(posts, random).map((p) => p.id);
+    assert.deepEqual(order.slice(0, 2).sort(), ['c1', 'c2']);
+    assert.equal(order.length, posts.length);
+  }
 });
 
 test('the shipped data files are consistent', async () => {

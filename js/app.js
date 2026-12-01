@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT } from './lib/posttext.js';
-import { indexCampaign, qualifies, isRestricted, fillCommittee } from './lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, fillCommittee, arrangePosts } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
 import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
 import { loadCounts, recordShare, alreadyShared, sharedPlatforms, counterMode } from './counter.js';
@@ -35,6 +35,7 @@ const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').mat
 const state = {
   posts: [],
   campaign: null, // who qualifies for the posts that are limited to some advocates
+  rank: new Map(), // a random number per post, set once per visit, that decides the order of the cards
   data: null,
   delegation: null,
   zip: { status: 'empty', value: '', options: [], error: '', offerManual: false },
@@ -335,7 +336,7 @@ function currentRep() {
 
 /** The posts this advocate should see. Posts limited to some advocates stay hidden until they qualify. */
 function visiblePosts() {
-  return state.posts.filter((p) => qualifies(p, currentRep(), state.campaign));
+  return arrangePosts(state.posts.filter((p) => qualifies(p, currentRep(), state.campaign)), state.rank);
 }
 
 /** The post with {{committee}} replaced by the representative's committee. */
@@ -942,6 +943,8 @@ async function init() {
     return;
   }
   state.posts = (postsFile.posts || []).filter((p) => p && p.id && p.text);
+  // Shuffle once per visit so the same posts are not always first for everyone.
+  state.rank = new Map(state.posts.map((p) => [p.id, Math.random()]));
   $('library-status').textContent = state.posts.length ? '' : 'New posts are on the way. Please check back soon.';
   if (state.data.generated) {
     $('data-note').textContent = `Social media accounts shown are the official accounts on public record as of ${new Date(`${state.data.generated}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} and can change.`;

@@ -206,6 +206,30 @@ try {
     assert.equal(neither.ids.length, 14);
   });
 
+  await step('committee posts lead the library and the rest are shuffled on each visit', async () => {
+    const order = async (zip) => {
+      const p = await (await browser.newContext()).newPage();
+      await p.goto(zip ? `${BASE}/?zip=${zip}` : BASE);
+      await p.waitForSelector(zip ? '.members' : '.post-card');
+      const ids = await p.locator('[data-open-btn]').evaluateAll((els) => els.map((el) => el.dataset.openBtn));
+      // Filtering and reloading the grid keeps the same order within a visit.
+      await p.click('[data-filter="Take action"]');
+      await p.click('[data-filter="All"]');
+      const again = await p.locator('[data-open-btn]').evaluateAll((els) => els.map((el) => el.dataset.openBtn));
+      await p.context().close();
+      assert.deepEqual(again, ids, 'the order holds still during a visit');
+      return ids;
+    };
+    const committee = await order('07023');
+    const firstOther = committee.findIndex((id) => !id.includes('committee'));
+    assert.equal(firstOther, 6, 'all 6 committee posts come first');
+    assert.ok(!committee.slice(firstOther).some((id) => id.includes('committee')));
+
+    const visits = [await order(null), await order(null), await order(null), await order(null)];
+    assert.ok(new Set(visits.map((v) => v.join())).size > 1, 'different visits get different orders');
+    assert.ok(new Set(visits.map((v) => v[0])).size > 1 || new Set(visits.map((v) => v[1])).size > 1, 'the top spots change');
+  });
+
   await step('a link to a limited post does not open for a district that does not qualify', async () => {
     const p = await (await browser.newContext()).newPage();
     await p.goto(`${BASE}/?zip=07001#post=asap-committee-poll`);

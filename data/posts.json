@@ -11,7 +11,8 @@
     "imageAlt: a short description of the image for people who use screen readers.",
     "audience (optional): limits a post to advocates whose representative qualifies. { \"cosponsor\": true } shows it only when the representative cosponsors the ASAP Act. { \"committee\": true } shows it only when the representative sits on a committee listed in campaign.json, and { \"committee\": false } only when they do not. Rules can be combined. These posts stay hidden until a ZIP code is entered. Who qualifies is set in data/campaign.json.",
     "{{committee}}: in a post with \"committee\": true, this becomes the name of the representative's committee, for example Energy & Commerce.",
-    "imageWidth and imageHeight (optional): only needed when the image is not 1080 x 1080."
+    "imageWidth and imageHeight (optional): only needed when the image is not 1080 x 1080.",
+    "Order: the order of the entries in this file does not matter. On the page, committee posts come first for advocates who qualify, and every other post is shuffled each time the page loads."
   ],
   "posts": [
     {

@@ -62,3 +62,25 @@ export function fillCommittee(post, rep, index) {
   }
   return filled;
 }
+
+/** True for a post written for members of a committee. */
+export function isCommitteePost(post) {
+  return Boolean(post && post.audience && post.audience.committee === true);
+}
+
+/**
+ * The order posts appear in the library.
+ * Committee posts come first, because they carry the ask written for that
+ * advocate's representative. Within each group the order follows `rank`, a
+ * Map of post id -> number that the page fills with random numbers once per
+ * visit. That way no post sits in the first spot for everyone, and the cards do
+ * not jump around while one person is using the page.
+ * Posts missing from `rank` keep their place in the file.
+ */
+export function arrangePosts(posts, rank) {
+  const key = (post, i) => (rank && rank.has(post.id) ? rank.get(post.id) : i);
+  return posts
+    .map((post, i) => ({ post, group: isCommitteePost(post) ? 0 : 1, key: key(post, i), i }))
+    .sort((a, b) => a.group - b.group || a.key - b.key || a.i - b.i)
+    .map((entry) => entry.post);
+}

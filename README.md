@@ -97,6 +97,20 @@ Edit `data/posts.json`. Each post looks like this:
 - Keep X posts short. Three tags can use around 50 of the 280 characters. The
   pop-up shows a running count and warns when a post is too long.
 
+## The order of the posts
+
+The order of the posts in `posts.json` does not decide the order on the page.
+
+- **Committee posts come first** for advocates who qualify for them, because
+  they carry the ask written for that advocate's representative.
+- **Everything else is shuffled once per visit.** Each advocate gets a different
+  order, so the same few posts are not the ones everybody picks. The order holds
+  still while one person uses the page, including when they filter or enter a
+  ZIP code, and changes the next time the page is loaded.
+- The committee posts are shuffled among themselves in the same way.
+
+The rule lives in `arrangePosts` in `js/lib/audience.js`.
+
 ## Posts that only some advocates see
 
 Some posts only make sense for certain House members, so they appear only for
