@@ -56,7 +56,8 @@ try {
   await step('a single-district ZIP code fills in members as soon as it is typed', async () => {
     await page.locator('#hero-zip').pressSequentially('62701');
     await page.waitForSelector('.members');
-    assert.equal(await page.locator('.member').count(), 3);
+    // The library tags the House member only, so only the representative is listed.
+    assert.equal(await page.locator('.member').count(), 1);
     assert.match(await page.textContent('.post-card__text'), /@\w+/);
   });
 

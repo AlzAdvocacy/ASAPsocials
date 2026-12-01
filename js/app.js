@@ -103,20 +103,69 @@ function memberRow(member, place) {
   </li>`;
 }
 
+/**
+ * Who the posts in the library tag: "house", "senate" or "all".
+ * The page wording and the list of members shown follow this, so a House-only
+ * library talks about "your representative" and does not list senators.
+ */
+function taggedKind() {
+  const kinds = new Set(state.posts.map((p) => p.targets || 'all'));
+  if (kinds.size === 1 && kinds.has('house')) return 'house';
+  if (kinds.size === 1 && kinds.has('senate')) return 'senate';
+  return 'all';
+}
+const WHO = { house: 'your representative', senate: 'your senators', all: 'your members of Congress' };
+function whoLabel() {
+  return WHO[taggedKind()];
+}
+
+/** The advocate's members that at least one post in the library tags. */
+function taggedMembers() {
+  if (!state.delegation) return [];
+  const seen = new Map();
+  const kinds = state.posts.length ? state.posts.map((p) => p.targets || 'all') : ['all'];
+  for (const kind of new Set(kinds)) {
+    for (const m of targetMembers(state.delegation, kind)) seen.set(m.id, m);
+  }
+  const d = state.delegation;
+  // Keep the usual order: senators first, then the representative.
+  return [...d.senators, ...(d.rep ? [d.rep] : [])].filter((m) => seen.has(m.id));
+}
+
+/** Mark where the advocate is in the "How to post" steps at the top of the page. */
+function renderHowto() {
+  const current = state.modal ? 3 : state.delegation ? 2 : 1;
+  document.querySelectorAll('[data-howto]').forEach((li) => {
+    const n = Number(li.dataset.howto);
+    const done = n < current;
+    li.classList.toggle('is-done', done);
+    li.classList.toggle('is-current', n === current);
+    if (n === current) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+    li.querySelector('.howto__num').innerHTML = done ? ICONS.check : String(n);
+  });
+  document.querySelectorAll('[data-who]').forEach((el) => {
+    el.textContent = whoLabel();
+  });
+}
+
 function zipWidgetHtml(prefix, { heading = 'h2', inModal = false } = {}) {
   const z = state.zip;
   const H = heading;
+  const kind = taggedKind();
 
   if (z.status === 'found' && state.delegation && !inModal) {
     const d = state.delegation;
-    const rows = d.senators.map((m) => memberRow(m, `U.S. Senate, ${d.stateName}`));
-    if (d.rep) rows.push(memberRow(d.rep, `U.S. House, ${districtLabel(state.data, d.state, d.district)}`));
+    const senators = new Set(d.senators.map((m) => m.id));
+    const rows = taggedMembers().map((m) =>
+      memberRow(m, senators.has(m.id) ? `U.S. Senate, ${d.stateName}` : `U.S. House, ${districtLabel(state.data, d.state, d.district)}`));
+    const title = kind === 'house' && d.rep ? 'Your representative' : kind === 'senate' && d.senators.length ? 'Your senators' : 'Your members of Congress';
     return `
-      <${H} class="zip__title">Your members of Congress</${H}>
+      <${H} class="zip__title">${title}</${H}>
       <ul class="members">${rows.join('')}</ul>
       ${d.vacant ? `<p class="alz-hint">The U.S. House seat for ${esc(districtLabel(state.data, d.state, d.district))} is vacant right now, so posts will tag your senators.</p>` : ''}
-      ${!d.senators.length ? `<p class="alz-hint">${esc(d.stateName)} is represented in the U.S. House and does not have senators.</p>` : ''}
-      <p class="zip__ok">${ICONS.check}<span>Their tags are now filled into every post below.</span></p>
+      ${!d.senators.length && kind !== 'house' ? `<p class="alz-hint">${esc(d.stateName)} is represented in the U.S. House and does not have senators.</p>` : ''}
+      <p class="zip__ok">${ICONS.check}<span>Tagged in every post below.</span></p>
       <button type="button" class="alz-btn alz-btn--ghost alz-btn--sm" data-zip-reset>Change ZIP code</button>`;
   }
 
@@ -153,8 +202,8 @@ function zipWidgetHtml(prefix, { heading = 'h2', inModal = false } = {}) {
   }
 
   return `
-    <${H} class="zip__title">${inModal ? 'First, find your members of Congress' : 'Find your members of Congress'}</${H}>
-    ${inModal ? '<p class="zip__intro">Enter your ZIP code and we will tag the right senators and representative in this post.</p>' : ''}
+    <${H} class="zip__title">${inModal ? `First, find ${whoLabel()}` : 'Start here: enter your ZIP code'}</${H}>
+    ${inModal ? `<p class="zip__intro">Enter your ZIP code and we will tag ${whoLabel()} in this post.</p>` : ''}
     <form class="zip__form" data-zip-form novalidate>
       <div class="alz-field">
         <label class="alz-label" for="${prefix}-zip">Your ZIP code</label>
@@ -162,7 +211,7 @@ function zipWidgetHtml(prefix, { heading = 'h2', inModal = false } = {}) {
           <input class="alz-input zip__input" id="${prefix}-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="5 digits" value="${esc(z.value || '')}" aria-describedby="${prefix}-zip-hint${z.error ? ` ${prefix}-zip-error` : ''}" ${z.error ? 'aria-invalid="true"' : ''}>
           <button class="alz-btn alz-btn--primary alz-btn--md" type="submit">Find</button>
         </div>
-        <span class="alz-hint" id="${prefix}-zip-hint">We find them as soon as you type the fifth digit.</span>
+        <span class="alz-hint" id="${prefix}-zip-hint">We find ${whoLabel()} as soon as you type the fifth digit.</span>
         ${z.error ? `<span class="alz-error-text" id="${prefix}-zip-error">${esc(z.error)}</span>` : ''}
       </div>
     </form>
@@ -170,6 +219,7 @@ function zipWidgetHtml(prefix, { heading = 'h2', inModal = false } = {}) {
 }
 
 function renderZip({ focus } = {}) {
+  renderHowto();
   $('zip-hero').innerHTML = zipWidgetHtml('hero');
   const modalSlot = document.querySelector('[data-zip-slot]');
   if (modalSlot) modalSlot.innerHTML = zipWidgetHtml('modal', { heading: 'h3', inModal: true });
@@ -345,9 +395,11 @@ function renderGrid() {
       </article>`;
     })
     .join('');
+  const tagged = taggedMembers();
+  const taggedName = tagged.length === 1 ? `${fullTitle(tagged[0])} is` : 'Your members are';
   $('library-sub').textContent = state.delegation
-    ? 'Your members are tagged in every post. Select one to get step-by-step directions.'
-    : 'Select any post to see it with your members tagged and get step-by-step directions.';
+    ? `${taggedName} tagged in every post. Click Share this post and we walk you through posting, step by step.`
+    : `Click Share this post on any post. We tag ${whoLabel()} and walk you through posting, step by step.`;
 }
 
 /* ------------------------------------------------------------------ modal */
@@ -382,6 +434,7 @@ function openModal(postId, trigger) {
     trigger: trigger || null,
   };
   if (state.modal.imageBlob) state.modal.imageBlob.catch(() => {});
+  renderHowto();
   renderModal();
   const dialog = $('post-modal');
   if (!dialog.open) dialog.showModal();
@@ -397,6 +450,7 @@ function closeModal() {
 function onModalClosed() {
   const trigger = state.modal && state.modal.trigger;
   state.modal = null;
+  renderHowto();
   document.documentElement.classList.remove('modal-open');
   history.replaceState(null, '', location.pathname + location.search);
   if (trigger && document.contains(trigger)) trigger.focus();

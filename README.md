@@ -11,8 +11,11 @@ graphics are still **placeholders**.
 
 ## What an advocate does
 
-1. **Enters a ZIP code.** Their two senators and their representative appear as
-   soon as the fifth digit is typed. The ZIP code is remembered for next time.
+1. **Enters a ZIP code.** The members the posts tag appear as soon as the fifth
+   digit is typed. The posts tag House members only right now, so the page shows
+   the advocate's representative and says "your representative" throughout. If a
+   post is later set to tag senators, the page lists them and adjusts its wording
+   on its own. The ZIP code is remembered for next time.
 2. **Picks a post.** A pop-up opens with the post on the left and directions on
    the right.
 3. **Chooses a platform** and follows the numbered steps.
