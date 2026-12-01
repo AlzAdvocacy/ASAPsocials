@@ -1,0 +1,70 @@
+{
+  "_how_to_edit": [
+    "Each entry below is one post in the library. Copy an entry, change the values, and save.",
+    "id: a short unique name using lowercase letters, numbers and dashes. Never change it after launch, because the share counter is stored under this id.",
+    "category: the filter button the post appears under.",
+    "title: the headline on the library card. Advocates see it; it is not part of the post.",
+    "text: the post itself. Write {{members}} wherever the advocate's members of Congress should be tagged. Tip: on X, do not start the post with {{members}}. A post that begins with a tag is treated like a reply and reaches fewer people.",
+    "textByPlatform (optional): different wording for one platform, for example a shorter version for X. Keys: x, facebook, linkedin, instagram.",
+    "targets: who gets tagged. \"all\" (both senators and the representative), \"senate\" or \"house\".",
+    "image (optional): path to the graphic. Square 1080 x 1080 PNG works on all four platforms. Leave it out for a text-only post (Instagram is then switched off for that post).",
+    "imageAlt: a short description of the image for people who use screen readers."
+  ],
+  "posts": [
+    {
+      "id": "placeholder-ask-all",
+      "category": "Take action",
+      "title": "Placeholder: ask your members to act",
+      "text": "PLACEHOLDER COPY: Families in my community are facing Alzheimer's and all other dementia. {{members}}, please [campaign ask goes here]. #ENDALZ",
+      "targets": "all",
+      "image": "assets/posts/placeholder-1.png",
+      "imageAlt": "Placeholder graphic 1. Final campaign artwork goes here."
+    },
+    {
+      "id": "placeholder-thank-you",
+      "category": "Say thank you",
+      "title": "Placeholder: thank your members",
+      "text": "PLACEHOLDER COPY: Thank you {{members}} for [action taken goes here]. Your support means so much to families facing Alzheimer's. #ENDALZ",
+      "targets": "all",
+      "image": "assets/posts/placeholder-2.png",
+      "imageAlt": "Placeholder graphic 2. Final campaign artwork goes here."
+    },
+    {
+      "id": "placeholder-senate-ask",
+      "category": "Take action",
+      "title": "Placeholder: a message for your senators",
+      "text": "PLACEHOLDER COPY: The Senate has a chance to [Senate ask goes here]. {{members}}, people living with Alzheimer's and their caregivers are counting on you. #ENDALZ",
+      "targets": "senate",
+      "image": "assets/posts/placeholder-3.png",
+      "imageAlt": "Placeholder graphic 3. Final campaign artwork goes here."
+    },
+    {
+      "id": "placeholder-house-ask",
+      "category": "Take action",
+      "title": "Placeholder: a message for your representative",
+      "text": "PLACEHOLDER COPY: The House has a chance to [House ask goes here]. {{members}}, I hope we can count on your support. #ENDALZ",
+      "targets": "house",
+      "image": "assets/posts/placeholder-4.png",
+      "imageAlt": "Placeholder graphic 4. Final campaign artwork goes here."
+    },
+    {
+      "id": "placeholder-story",
+      "category": "Share your story",
+      "title": "Placeholder: why this matters to you",
+      "text": "PLACEHOLDER COPY: I am an Alzheimer's advocate because [reason goes here]. {{members}}, I hope you will stand with families like mine. #ENDALZ",
+      "textByPlatform": {
+        "x": "PLACEHOLDER COPY (shorter for X): I am an Alzheimer's advocate because [reason goes here]. {{members}}, please stand with families like mine. #ENDALZ"
+      },
+      "targets": "all",
+      "image": "assets/posts/placeholder-5.png",
+      "imageAlt": "Placeholder graphic 5. Final campaign artwork goes here."
+    },
+    {
+      "id": "placeholder-text-only",
+      "category": "Say thank you",
+      "title": "Placeholder: a text-only post",
+      "text": "PLACEHOLDER COPY: A quick note of thanks to {{members}} for listening to Alzheimer's advocates. [Message goes here.] #ENDALZ",
+      "targets": "all"
+    }
+  ]
+}

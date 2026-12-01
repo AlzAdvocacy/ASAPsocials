@@ -1,0 +1,306 @@
+{
+  "_how_to_use": [
+    "Corrections and additions to members' social accounts. Applied every time the data is rebuilt (npm run build:data).",
+    "Key each entry by the member's Bioguide ID (the letter-and-number code in their bioguide.congress.gov address).",
+    "Fields: x, fb, ig are the handle without the @ sign. li is the full LinkedIn address. name replaces the display name.",
+    "Use null to remove a handle that is wrong.",
+    "Example: \"A000000\": { \"x\": \"SenExample\", \"ig\": null, \"li\": \"https://www.linkedin.com/in/sen-example/\" }"
+  ],
+  "members": {
+    "A000371": {
+      "ig": "rep.peteaguilar",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "A000382": {
+      "x": "sen_alsobrooks",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "A000383": {
+      "x": "senarmstrong",
+      "fb": "senarmstrongok",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    },
+    "B000490": {
+      "ig": "repsanfordbishop",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "B001261": {
+      "ig": "senjohnbarrasso",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "B001296": {
+      "ig": "congressmanboyle",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "B001299": {
+      "x": "senatorbanks",
+      "note": "Quorum check 2026-11-30. x: replaced House-era handle 'RepJimBanks' with Quorum's Senate account"
+    },
+    "B001305": {
+      "x": "sentedbuddnc",
+      "note": "Quorum check 2026-11-30. x: replaced House-era handle 'RepTedBudd' with Quorum's Senate account"
+    },
+    "B001309": {
+      "fb": "reptimburchett",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "B001328": {
+      "x": "repevertonblair",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "C000127": {
+      "ig": "senatormariacantwell",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "C001059": {
+      "ig": "repjimcosta",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "C001096": {
+      "fb": "senatorkevincramer",
+      "ig": "senatorkevincramer",
+      "note": "Quorum check 2026-11-30. fb: replaced House-era handle 'CongressmanKevinCramer' with Quorum's Senate account; ig: replaced House-era handle 'repkevincramer' with Quorum's Senate account"
+    },
+    "C001114": {
+      "x": "senjohncurtis",
+      "fb": "senjohncurtis",
+      "note": "Quorum check 2026-11-30. x: replaced House-era handle 'RepJohnCurtis' with Quorum's Senate account; fb: replaced House-era handle 'RepJohnCurtis' with Quorum's Senate account"
+    },
+    "D000032": {
+      "fb": "repdonaldspress",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "D000197": {
+      "ig": "repdianadegette",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "D000629": {
+      "fb": "repdavids",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "F000459": {
+      "ig": "repchuck",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "F000479": {
+      "x": "senfettermanpa",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "F000480": {
+      "fb": "61561001941153",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "F000484": {
+      "x": "repfine",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "F000485": {
+      "x": "repclayfuller",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "G000574": {
+      "x": "senrubengallego",
+      "note": "Quorum check 2026-11-30. x: replaced House-era handle 'RepRubenGallego' with Quorum's Senate account"
+    },
+    "G000606": {
+      "x": "rep_grijalva",
+      "fb": "repadelitasgrijalva",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    },
+    "G000607": {
+      "x": "repgallagherca1",
+      "fb": "repjamesgallagher",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    },
+    "H001052": {
+      "ig": "rep.harris",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "H001066": {
+      "fb": "rephorsford",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "H001067": {
+      "ig": "reprichhudson",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "H001090": {
+      "fb": "repjoshharder",
+      "ig": "repjoshharder",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none); ig: added from Quorum (office-style account, tool had none)"
+    },
+    "H001096": {
+      "fb": "rephageman",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "H001104": {
+      "x": "senjonhusted",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "J000301": {
+      "ig": "repdustyjohnson",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "J000302": {
+      "fb": "repjohnjoyce",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "K000384": {
+      "x": "sentimkaine",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "K000394": {
+      "x": "senatorandykim",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "M001204": {
+      "ig": "repmeuser",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "M001205": {
+      "ig": "repcarolmiller",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "M001206": {
+      "ig": "repjoemorelle",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "M001227": {
+      "fb": "repmcclellan",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "M001233": {
+      "x": "repmessmer",
+      "ig": null,
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); ig: removed 'HouseRepublicans', which belongs to a different account; Quorum has no replacement"
+    },
+    "M001238": {
+      "x": "rep_mcbride",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "M001242": {
+      "fb": "100066347036803",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "M001243": {
+      "x": "senmccormickpa",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "M001244": {
+      "x": "senashleymoody",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "M001245": {
+      "x": "repcdmenefee",
+      "fb": "repcdmenefee",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    },
+    "N000002": {
+      "ig": "repjerrynadler",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "O000019": {
+      "fb": "jayobernolte",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "O000173": {
+      "fb": "repilhan",
+      "ig": "repilhan",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none); ig: added from Quorum (office-style account, tool had none)"
+    },
+    "P000614": {
+      "fb": "repchrispappas",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "P000621": {
+      "x": "repnellie",
+      "fb": "congresswomannelliepou",
+      "ig": null,
+      "note": "Quorum check 2026-11-30. x: replaced 'caohouse', which belongs to a different account, with Quorum's office account; fb: replaced 'CAOHouseofReps', which belongs to a different account, with Quorum's office account; ig: removed 'housecreativeservices', which belongs to a different account; Quorum has no replacement"
+    },
+    "R000599": {
+      "ig": "repraulruizmd",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "R000608": {
+      "fb": "senjackyrosen",
+      "note": "Quorum check 2026-11-30. fb: replaced House-era handle 'RepJackyRosen' with Quorum's Senate account"
+    },
+    "R000612": {
+      "ig": "repjohnrose",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "R000614": {
+      "fb": "repchiproypress",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "R000619": {
+      "x": "repmichaelrulli",
+      "fb": "repmikerulli",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    },
+    "R000622": {
+      "x": "reprileyny",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none)"
+    },
+    "S001199": {
+      "ig": "rep.smucker",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "S001208": {
+      "x": "senatorslotkin",
+      "note": "Quorum check 2026-11-30. x: replaced House-era handle 'RepSlotkin' with Quorum's Senate account"
+    },
+    "S001212": {
+      "ig": "reppetestauber",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "S001213": {
+      "fb": "repbryansteil",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "S001215": {
+      "ig": "rephaleystevens",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "S001216": {
+      "ig": "repkimschrier",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "S001232": {
+      "x": "sensheehypress",
+      "fb": "61572532320796",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    },
+    "T000460": {
+      "ig": "repmikethompson",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "U000040": {
+      "fb": "repunderwood",
+      "note": "Quorum check 2026-11-30. fb: added from Quorum (office-style account, tool had none)"
+    },
+    "V000081": {
+      "ig": "rep_velazquez",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "V000139": {
+      "x": "repvanepps",
+      "fb": "repvanepps",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    },
+    "W000816": {
+      "ig": "reprwilliams",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "W000821": {
+      "ig": "repwesterman",
+      "note": "Quorum check 2026-11-30. ig: added from Quorum (office-style account, tool had none)"
+    },
+    "W000831": {
+      "x": "rep_walkinshaw",
+      "fb": "repjameswalkinshaw",
+      "note": "Quorum check 2026-11-30. x: added from Quorum (office-style account, tool had none); fb: added from Quorum (office-style account, tool had none)"
+    }
+  }
+}

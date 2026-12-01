@@ -1,29 +1,238 @@
-# ASAPsocials
+# AIM Social Post Library
 
-Post for the ASAP Act: a single-page tool advocates use to share a ready-made social post that tags their Member of Congress. Field staff link to it from the emails built in the ASAPsocialEmail repo.
+A library of ready-to-share social media posts for Alzheimer's Impact Movement
+advocates. An advocate enters a ZIP code, picks a post, and gets that post with
+their own members of Congress tagged, plus step-by-step directions for X,
+Facebook, LinkedIn or Instagram. A counter celebrates every share.
 
-Everything lives in `index.html`. There is no build step. Open the file in a browser or host it on any static web host.
+All post copy and graphics in this repository are **placeholders**.
 
-## How It Works for an Advocate
+## What an advocate does
 
-1. **Choose Who to Tag.** They pick their state and see the House and Senate leaders and committee members from that state. If their own Member is not listed, they type in the handle.
-2. **Pick Your Post.** They see the posts that fit that Member, with the handle already filled in.
-3. **Make It Yours and Share It.** They can edit the words, add their story where a post calls for one, and open X, Bluesky, or Threads with the post ready to go, or copy it for Facebook, LinkedIn, or Instagram.
+1. **Enters a ZIP code.** Their two senators and their representative appear as
+   soon as the fifth digit is typed. The ZIP code is remembered for next time.
+2. **Picks a post.** A pop-up opens with the post on the left and directions on
+   the right.
+3. **Chooses a platform** and follows the numbered steps.
+4. **Clicks "I posted it!"** The counter goes up and confetti flies.
 
-## Where the Content Lives
+## What each platform allows
 
-All in the main script of `index.html`:
+No social platform gives websites full control, so the tool does as much as each
+one permits and writes the directions around the rest.
 
-| Name | What it holds |
-|---|---|
-| `POSTS` | Every post. `general` is the wording for leaders and all other Members. `committee` is the wording for Members on House Energy & Commerce, House Ways & Means, or Senate Finance. A post with `committee: null` is not offered for committee members |
-| `MEMBERS` | The leaders and committee members advocates can pick, with X handle and cosponsor status |
-| `AS_OF` | The date the cosponsor column was last checked. It shows in the page footer |
-| `ACTION_LINK` | Optional link added to the end of the Personal Story post. Empty by default |
+| | Post text | Tags | Image |
+| --- | --- | --- | --- |
+| **X** | Click to post: opens X with the post written | Real @handles, tagged automatically | Copied to the clipboard to paste in (computer), or saved to the phone |
+| **LinkedIn** | Click to post: opens LinkedIn with the post written | Member names are filled in; the advocate turns each into a tag | Copied to the clipboard to paste in (computer), or saved to the phone |
+| **Facebook** | Copied to the clipboard to paste | Member names are filled in; the advocate turns each into a tag, guided to the official Page | Download button |
+| **Instagram** | Caption copied to the clipboard to paste | Real @handles, tagged automatically | Download button |
 
-Post tokens: `{M}` is the Member's handle, `{CS}` and `{CL}` are the committee name without and with its chamber, `{STORY}` and `{STORY_OPT}` are the advocate's story, and `{LINK}` is the action link.
+Things worth knowing before launch:
 
-## Keeping It Current
+- **Facebook and LinkedIn tags cannot be pre-made.** Both platforms only create
+  a tag when the person picks the account from the platform's own list while
+  typing. The tool fills in each member's name and the directions walk the
+  advocate through tagging. For Facebook it shows the official Page to pick.
+- **LinkedIn accounts are not in the public data.** Add them by hand in
+  `data/handle-overrides.json` if you want the directions to point to them.
+- **LinkedIn's click-to-post link is not documented by LinkedIn.** It works
+  today, but LinkedIn could change it without notice. A "Copy post text" backup
+  is always one click away under "Need a hand?".
+- **No platform lets a website attach an image.** On a computer the tool copies
+  the image so it can be pasted straight into X or LinkedIn. A download button
+  is always offered.
+- **The counter counts clicks on "I posted it!"**, not verified posts. Each
+  browser counts once per post per platform. See "The counter" below.
 
-- **Cosponsors.** When a Member signs on, change their `c` to `true` in `MEMBERS` and update `AS_OF`. Members who cosponsor see the Thank a Cosponsor post first, and Members who do not never see it.
-- **Images.** See `images/README.md`.
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer. Nothing to install.
+
+```bash
+npm start
+```
+
+Then open http://localhost:8080. This serves the tool and the shared counter
+together.
+
+The tool itself is plain HTML, CSS and JavaScript with no build step, so it can
+also be hosted as static files (for example on GitHub Pages). On a static host
+the counter needs somewhere to live: see "The counter".
+
+## Add or change posts
+
+Edit `data/posts.json`. Each post looks like this:
+
+```json
+{
+  "id": "spring-ask",
+  "category": "Take action",
+  "title": "Ask your members to act",
+  "text": "Families in my community are counting on Congress. {{members}}, please support this bill. #ENDALZ",
+  "textByPlatform": { "x": "Optional shorter wording for X. {{members}} #ENDALZ" },
+  "targets": "all",
+  "image": "assets/posts/spring-ask.png",
+  "imageAlt": "Short description of the graphic"
+}
+```
+
+- `{{members}}` is where tags go. It becomes @handles on X and Instagram, and
+  names on Facebook and LinkedIn.
+- `targets` is `"all"`, `"senate"` or `"house"`.
+- `id` must be unique and should never change after launch, because counts are
+  stored under it.
+- `image` is optional. A square 1080 x 1080 PNG works on all four platforms.
+  A post with no image is offered on X, Facebook and LinkedIn only, because
+  Instagram requires an image.
+- **On X, do not start a post with `{{members}}`.** A post that begins with a
+  tag is treated like a reply and reaches fewer people.
+- Keep X posts short. Three tags can use around 50 of the 280 characters. The
+  pop-up shows a running count and warns when a post is too long.
+
+## Links you can use in emails
+
+- `?zip=60614` fills in the ZIP code, so a mail-merge field can skip that step.
+- `#post=spring-ask` opens one post directly.
+- Both together: `https://your-site/?zip=60614#post=spring-ask`
+
+## Member and ZIP code data
+
+| File | What it holds | Source |
+| --- | --- | --- |
+| `data/members.json` | Current members and their X, Facebook and Instagram accounts | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators), a volunteer-maintained public domain dataset of official accounts |
+| `data/zips/0.json` to `9.json` | ZIP code to congressional district | [us-zipcodes-congress](https://github.com/OpenSourceActivismTech/us-zipcodes-congress) `zccd.csv`, built from U.S. Census files for the 119th Congress |
+| `data/handle-overrides.json` | Staff corrections and additions, including the results of a cross-check against Quorum | You |
+
+Refresh the data:
+
+```bash
+npm run build:data
+```
+
+The script prints a report: how many handles are on file, which members have no
+X handle, and anything that needs a second look.
+
+Limits of this data, stated plainly:
+
+- **Not every member has every account on file.** At the last build, 526 of 539
+  members had an X handle, 513 had Facebook and 432 had Instagram. When a handle
+  is missing, the member's name is used as plain text and the directions say so.
+  Fix gaps in `data/handle-overrides.json`.
+- **The handles have been cross-checked against Quorum, not against the
+  platforms themselves.** On November 30, 2026 every member was compared with
+  their Quorum profile. Where the public data had no handle and Quorum listed an
+  office-style account that it does not mark inactive, the Quorum handle was
+  added. A few handles that were plainly wrong or left over from a member's
+  House service were replaced. Each change is recorded with a note in
+  `data/handle-overrides.json`. Quorum often lists several accounts per member
+  (office, campaign, personal, former office), so the office account was chosen
+  by its name. Nobody has opened each account to confirm it is live.
+- **The handle data is community maintained.** It tracks official accounts, but
+  it can lag when a member changes handles. Spot-check the members who matter
+  most to a campaign before launch.
+- **About 1 in 5 ZIP codes (7,299 of 33,774) cover more than one district.**
+  Those advocates are asked to choose their representative from a short list,
+  with a link to house.gov if they are unsure. Senators are never ambiguous.
+  An exact match would need a street address lookup, which this version does
+  not do.
+- **ZIP codes that are only used for PO boxes may not be found.** The Census
+  data covers areas where people live. Those advocates can choose their state
+  and representative instead.
+- **A new Congress starts in January 2027.** Rebuild the data after members are
+  sworn in. Several states have new district lines starting with that Congress,
+  so the ZIP code file will also need an updated source once one is published.
+  Until then, some advocates in those states could be matched to the wrong
+  representative.
+
+## The counter
+
+The counter shows how many times each post has been shared, plus a total with
+the next milestone to rally toward. Wording and emoji are always celebratory:
+a post with no shares yet says "Be the first to share this" with a seedling.
+The rules live in `js/lib/celebrate.js`.
+
+Where counts are stored is set by `counterUrl` in `js/config.js`:
+
+| Option | Use when | Status |
+| --- | --- | --- |
+| `server/server.js` (default) | The tool is hosted somewhere that can run Node | Tested |
+| Google Sheet via Apps Script (`backend/google-apps-script/`) | The tool is on a static host such as GitHub Pages | Written, not yet run against a live Sheet |
+
+If the counter cannot be reached, the tool keeps working and counts are kept in
+each visitor's own browser. The wording changes to match ("You shared this"
+instead of "Shared 12 times"), so advocates are never shown a number that
+claims to be a group total when it is not.
+
+How much to trust the numbers:
+
+- A share is counted when an advocate clicks "I posted it!". The tool cannot see
+  whether a post was actually published.
+- The button switches on only after the advocate starts the steps, and each
+  browser counts once per post per platform. Someone determined could still
+  inflate the count by clearing their browser data or calling the counter
+  directly. The Node server limits each address to 30 shares per 10 minutes.
+- Some advocates will post and never come back to click, so real shares can
+  also be higher than the count.
+
+Read the counter as an engagement signal, not an audited figure. For a staff
+view with a breakdown by platform, open `/api/counter?detail` on the Node
+server, or look at the Google Sheet.
+
+## Branding
+
+- Colors, type scale, buttons, cards and other components come from the AIM
+  design system. `css/aim-tokens.css` and `css/aim-components.css` are copied
+  from it and should not be edited by hand.
+- The AIM logos and the purple pattern come from the design system's assets.
+- **The brand typeface is not in this repository.** Houschka Alt Pro is a
+  commercial font and this repository is public, so the font files are left out
+  on purpose. Without them the page uses Arial, the brand's approved digital
+  fallback. See `assets/fonts/README.md` to switch the typeface on.
+- **Emoji are an intentional exception.** The design system says no emoji. They
+  are used here only in the share counter and the thank-you celebration, as
+  requested for this tool. Worth a quick confirmation with the brand team.
+
+## Privacy
+
+The ZIP code is matched to a district in the advocate's own browser using the
+files in `data/zips/`. It is saved in that browser so they do not have to
+re-enter it, and it is not sent to the counter or anywhere else. The counter
+receives only a post id and a platform name.
+
+## Tests
+
+```bash
+npm test
+```
+
+Checks the tagging rules, the directions for every platform and device, the
+counter wording, and that every ZIP code in the data points at a real seat.
+
+```bash
+npm run test:e2e
+```
+
+Walks through the whole tool in a real browser. Needs
+[Playwright](https://playwright.dev), which this project does not install.
+
+## Where things are
+
+```
+index.html                      the page
+css/app.css                     layout and tool styles
+css/aim-*.css                   AIM design system (copied in)
+js/config.js                    settings
+js/app.js                       page behavior
+js/counter.js                   talks to the counter
+js/lib/members.js               ZIP code to members
+js/lib/posttext.js              fills tags into posts
+js/lib/platforms.js             share links and step-by-step directions
+js/lib/celebrate.js             counter wording, emoji and milestones
+data/                           posts, members, ZIP codes, overrides
+assets/                         logos, pattern, post graphics
+server/server.js                serves the tool and the counter
+backend/google-apps-script/     counter in a Google Sheet (alternative)
+scripts/build-data.mjs          rebuilds member and ZIP code data
+tests/                          automated checks
+```

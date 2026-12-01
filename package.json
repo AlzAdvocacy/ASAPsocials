@@ -1,0 +1,16 @@
+{
+  "name": "aim-social-post-library",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A library of ready-to-share social posts that tag an advocate's members of Congress.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "build:data": "node scripts/build-data.mjs",
+    "test": "node --test",
+    "test:e2e": "node tests/e2e.mjs"
+  }
+}

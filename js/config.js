@@ -1,0 +1,17 @@
+// Settings for the tool. Edit these values; no other code needs to change.
+
+export const CONFIG = {
+  // Where the shared post counter lives.
+  //   'api/counter'  the small server in /server (npm start) or any host that runs it
+  //   a full address a Google Apps Script web app address (see /backend/google-apps-script)
+  // If this address cannot be reached, the tool still works: counts are then kept
+  // in each visitor's own browser only and are NOT shared between advocates.
+  counterUrl: 'api/counter',
+
+  // How long to wait for the counter before carrying on without it (milliseconds).
+  counterTimeout: 5000,
+
+  // Where advocates can double-check their representative when a ZIP code
+  // covers more than one district.
+  findYourRepUrl: 'https://www.house.gov/representatives/find-your-representative',
+};

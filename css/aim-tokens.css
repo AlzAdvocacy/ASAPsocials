@@ -1,0 +1,201 @@
+/* AIM design system tokens. Copied from the AIM design system (tokens.css).
+   Do not edit by hand: update the design system, then copy the new file in. */
+:root, [data-theme="default"] {
+  --alz-purple: #4a0d66;
+  --alz-purple-dark: #380a4e;
+  --alz-purple-darker: #2a0739;
+  --alz-purple-75: #77498c;
+  --alz-purple-50: #a486b2;
+  --alz-purple-25: #d2c3d9;
+  --alz-purple-10: #ede7f0;
+  --alz-purple-05: #f6f3f8;
+  --alz-teal: #34d9c3;
+  --alz-teal-dark: #1fa892;
+  --alz-teal-75: #67e2d2;
+  --alz-teal-50: #99ece1;
+  --alz-teal-25: #ccf6f0;
+  --alz-teal-10: #ebfbf9;
+  --alz-gold: #ffa400;
+  --alz-gold-dark: #c77f00;
+  --alz-gold-75: #ffbb40;
+  --alz-gold-50: #ffd180;
+  --alz-gold-25: #ffe8bf;
+  --alz-gold-10: #fff6e6;
+  --alz-black: #000000;
+  --alz-gray-80: #58595b;
+  --alz-gray-60: #808285;
+  --alz-gray-30: #bcbec0;
+  --alz-gray-20: #d1d3d4;
+  --alz-gray-05: #f1f2f2;
+  --alz-white: #ffffff;
+  --text-strong: var(--alz-black);
+  --text-body: var(--alz-gray-80);
+  --text-muted: var(--alz-gray-60);
+  --text-faint: var(--alz-gray-30);
+  --text-brand: var(--alz-purple);
+  --text-on-dark: var(--alz-white);
+  --text-on-dark-muted: rgb(255 255 255 / 0.72);
+  --surface-page: var(--alz-white);
+  --surface-wash: var(--alz-gray-05);
+  --surface-tint: var(--alz-purple-05);
+  --surface-card: var(--alz-white);
+  --surface-brand: var(--alz-purple);
+  --surface-brand-deep: var(--alz-purple-darker);
+  --surface-inverse: var(--alz-purple);
+  --link: var(--alz-purple);
+  --link-hover: var(--alz-purple-dark);
+  --border: var(--alz-gray-20);
+  --border-strong: var(--alz-gray-30);
+  --border-brand: var(--alz-purple);
+  --divider: var(--alz-gray-05);
+  --accent-teal: var(--alz-teal);
+  --accent-gold: var(--alz-gold);
+  --focus-ring: var(--alz-teal-dark);
+  --status-info: var(--alz-purple);
+  --status-success: var(--alz-teal-dark);
+  --status-warning: var(--alz-gold-dark);
+  --status-danger: #b3261e;
+  --shadow-xs: 0 1px 2px rgba(40, 10, 55, 0.06);
+  --shadow-sm: 0 2px 6px rgba(40, 10, 55, 0.08);
+  --shadow-md: 0 6px 18px rgba(40, 10, 55, 0.10);
+  --shadow-lg: 0 16px 40px rgba(40, 10, 55, 0.14);
+  --shadow-focus: 0 0 0 3px rgba(31, 168, 146, 0.45);
+}
+:root {
+  --eyebrow-size: 0.75rem;
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+  --border-width: 1px;
+  --border-width-strong: 2px;
+  --container-max: 1200px;
+  --container-narrow: 760px;
+  --gutter: 1.5rem;
+  --section-y: 5rem;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --radius-circle: 50%;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 360ms;
+  --alz-purple-rgb: 74 13 102;
+  --alz-teal-rgb: 52 217 195;
+  --alz-gold-rgb: 255 164 0;
+  --z-header: 100;
+  --z-overlay: 1000;
+  --z-toast: 1100;
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+  --eyebrow-weight: 700;
+  --lh-tight: 1.05;
+  --lh-snug: 1.15;
+  --lh-normal: 1.35;
+  --ls-caps: 0.06em;
+  --ls-caps-sm: 0.12em;
+  --ls-tight: -0.01em;
+  --ls-normal: 0;
+  --font-brand: 'Houschka Alt Pro', Arial, system-ui, sans-serif;
+  --font-formal: 'Times New Roman', Georgia, serif;
+  --text-fs-display-2xl: 400 4.5rem/1.4 inherit;
+  --text-fs-display-xl: 400 3.5rem/1.4 inherit;
+  --text-fs-display-lg: 400 2.75rem/1.4 inherit;
+  --text-fs-h1: 400 2.25rem/1.4 inherit;
+  --text-fs-h2: 400 1.75rem/1.4 inherit;
+  --text-fs-h3: 400 1.375rem/1.4 inherit;
+  --text-fs-h4: 400 1.125rem/1.4 inherit;
+  --text-fs-body-lg: 400 1.1875rem/1.4 inherit;
+  --text-fs-body: 400 1rem/1.6 inherit;
+  --text-fs-body-sm: 400 0.875rem/1.4 inherit;
+  --text-fs-caption: 400 0.75rem/1.4 inherit;
+}
+.fs-display-2xl {
+  font-size: 4.5rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-display-xl {
+  font-size: 3.5rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-display-lg {
+  font-size: 2.75rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-h1 {
+  font-size: 2.25rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-h2 {
+  font-size: 1.75rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-h3 {
+  font-size: 1.375rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-h4 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-body-lg {
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-body {
+  font-size: 1rem;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-body-sm {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fs-caption {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-brand);
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: 0;
+}
