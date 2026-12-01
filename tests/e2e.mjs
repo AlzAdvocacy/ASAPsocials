@@ -173,10 +173,13 @@ try {
     return post ? post.id : null;
   });
   if (textOnly) {
-    await step('text-only posts switch Instagram off', async () => {
+    await step('posts with no graphic invite the advocate to add their own photo', async () => {
       await page.click(`[data-open-btn="${textOnly}"]`);
+      // A post with no graphic asks for the advocate's own photo, on Instagram too.
+      assert.match(await page.textContent('#modal-post'), /Add a photo of your own/);
+      assert.match(await page.textContent('#modal-how'), /Add a photo of your own/);
       await page.click('[data-platform="instagram"]');
-      assert.match(await page.textContent('#modal-how'), /needs an image/);
+      assert.match(await page.textContent('#modal-how'), /Choose a photo of your own/);
       await page.click('#modal-close');
     });
   }
@@ -216,6 +219,48 @@ try {
     const neither = await shown('07001');
     assert.ok(!neither.ids.some((id) => id.includes('committee') || id.includes('thank')));
     assert.equal(neither.ids.length, 14);
+  });
+
+  await step('committee posts tag the Chair for Republicans and the Ranking Member for Democrats', async () => {
+    const preview = async (zip, platform) => {
+      const p = await (await browser.newContext()).newPage();
+      await p.goto(`${BASE}/?zip=${zip}#post=asap-committee-gap`);
+      await p.waitForSelector('.steps');
+      if (platform !== 'x') await p.click(`[data-platform="${platform}"]`);
+      const text = (await p.textContent('.preview__text')).replace(/\s+/g, ' ').trim();
+      const tagged = await p.textContent('.tagging');
+      const how = await p.textContent('#modal-how');
+      await p.context().close();
+      return { text, tagged, how };
+    };
+    // NJ-7 is a Republican on Energy & Commerce: the Chair is tagged.
+    const red = await preview('07023', 'x');
+    assert.match(red.text, /@CongressmanKean, please urge Chair @RepGuthrie to include the #ASAPAct/);
+    assert.match(red.tagged, /Chair Brett Guthrie/);
+    // NJ-8 is a Democrat on Energy & Commerce: the Ranking Member is tagged.
+    const blue = await preview('07029', 'x');
+    assert.match(blue.text, /please urge Ranking Member @FrankPallone to include the #ASAPAct/);
+    // Where the advocate tags by hand, the leader is named and listed in the tagging step.
+    const facebook = await preview('07023', 'facebook');
+    assert.match(facebook.text, /please urge Chair Brett Guthrie to include/);
+    assert.match(facebook.how, /Chair Brett Guthrie/);
+  });
+
+  await step('the ask is "urge leadership" for most members and "include" for House leaders', async () => {
+    const card = async (zip) => {
+      const p = await (await browser.newContext()).newPage();
+      await p.goto(zip ? `${BASE}/?zip=${zip}` : BASE);
+      await p.waitForSelector(zip ? '.members' : '.post-card');
+      const text = (await p.textContent('[data-open="asap-gap"] .post-card__text')).replace(/\s+/g, ' ').trim();
+      await p.context().close();
+      return text;
+    };
+    assert.match(await card('62701'), /please urge leadership to include the #ASAPAct in the year-end package/);
+    assert.match(await card(null), /please urge leadership to include the #ASAPAct/);
+    // NJ-6 is the Ranking Member of Energy & Commerce, so the ask goes straight to them.
+    const leader = await card('07001');
+    assert.match(leader, /please include the #ASAPAct in the year-end package/);
+    assert.doesNotMatch(leader, /urge leadership/);
   });
 
   await step('committee posts lead the library and the rest are shuffled on each visit', async () => {

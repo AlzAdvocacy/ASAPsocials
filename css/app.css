@@ -179,6 +179,8 @@ kbd {
   color: var(--alz-purple); font-weight: var(--fw-bold);
   background: linear-gradient(135deg, var(--alz-purple-10), var(--alz-purple-05));
 }
+.post-card__media--text { text-align: center; padding: var(--space-5); font-size: 1.125rem; }
+.post-card__media--text small { font-weight: var(--fw-regular); font-size: 0.9375rem; color: var(--text-body); max-width: 16rem; }
 .post-card__body { display: flex; flex-direction: column; flex: 1; padding: var(--space-5); }
 .post-card__badges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .post-card__title { font-size: 1.25rem; margin: 0 0 var(--space-2); color: var(--text-strong); }
@@ -288,6 +290,14 @@ kbd {
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .preview__image { width: 100%; height: auto; border-top: 1px solid var(--border); }
+.preview__own-photo {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  margin: 0 var(--space-4) var(--space-4); padding: var(--space-4);
+  border: 2px dashed var(--alz-purple-25); border-radius: var(--radius-md);
+  background: var(--alz-purple-05); color: var(--alz-purple);
+}
+.preview__own-photo svg { flex: none; }
+.preview__own-photo p { margin: 0; color: var(--text-body); font-size: 0.9375rem; line-height: 1.45; }
 .preview__meta { margin: var(--space-2) 0 0; font-size: 0.9375rem; }
 .preview__meta.is-over { color: var(--status-danger); font-weight: var(--fw-bold); }
 

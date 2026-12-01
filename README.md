@@ -95,9 +95,10 @@ Edit `data/posts.json`. Each post looks like this:
 - `targets` is `"all"`, `"senate"` or `"house"`.
 - `id` must be unique and should never change after launch, because counts are
   stored under it.
-- `image` is optional. A square 1080 x 1080 PNG works on all four platforms.
-  A post with no image is offered on X, Facebook and LinkedIn only, because
-  Instagram requires an image.
+- `image` is optional. A square 1080 x 1080 PNG works on every platform.
+  A post with no image asks the advocate to add a photo of their own: on its
+  card, in its preview, and as a step in the directions. On Instagram, where
+  every post needs a picture, the step is required rather than optional.
 - **On X, do not start a post with `{{members}}`.** A post that begins with a
   tag is treated like a reply and reaches fewer people.
 - Keep X posts short. Three tags can use around 50 of the 280 characters. The
@@ -130,7 +131,27 @@ entered.
 | Both together | Advocates whose representative is on one of those committees and cosponsors |
 
 In a committee post, `{{committee}}` becomes the name of the representative's
-committee.
+committee, and `{{leader}}` becomes that committee's Chair or Ranking Member,
+tagged like any other member:
+
+- **Republican representative:** the post asks them to urge the **Chair**.
+- **Democratic representative:** the post asks them to urge the **Ranking Member**.
+
+Each committee member's party, and each committee's Chair and Ranking Member,
+are listed in `data/campaign.json`.
+
+## The ask changes with who is being asked
+
+The posts for everyone carry two wordings of the ask, written as
+`{{ask:A|B}}` in `posts.json`:
+
+| The advocate's representative is | Ask |
+| --- | --- |
+| The Speaker, the House Democratic Leader, or a Chair or Ranking Member of Energy & Commerce or Ways & Means | Wording A: include the ASAP Act in the year-end package |
+| Any other member, including committee members | Wording B: urge leadership to include the ASAP Act in the year-end package |
+| Not known yet (no ZIP code) | Wording B |
+
+The 6 leaders are listed under `leaders` in `data/campaign.json`.
 
 Who qualifies is listed in `data/campaign.json`. **Update it when a member signs
 on as a cosponsor**, and change its `asOf` date. Until then that member's

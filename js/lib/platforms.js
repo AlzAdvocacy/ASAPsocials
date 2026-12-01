@@ -40,7 +40,7 @@ export const PLATFORMS = {
   instagram: {
     name: 'Instagram',
     clickToPost: false,
-    needsImage: true,
+    needsImage: false, // a post with no graphic uses the advocate's own photo
     summary: 'Instagram posts start inside Instagram, so we copy your caption to your clipboard and give you the image.',
   },
   bluesky: {
@@ -151,6 +151,17 @@ function imageStep({ phone, canCopyImage, tap }) {
   };
 }
 
+/**
+ * For posts that come with no graphic: invite the advocate to add a photo of
+ * their own. `where` says where the picture button is on that platform.
+ */
+function ownPhotoStep({ phone, tap }, where) {
+  return {
+    title: 'Add a photo of your own',
+    html: `This post has no graphic, so make it yours. ${tap} ${where}, then choose a photo of you or your family${phone ? ' from your phone' : ' from your computer'}. No photo handy? You can post without one.`,
+  };
+}
+
 function confirmStep({ phone, tap }) {
   return {
     title: 'Come back and celebrate',
@@ -182,14 +193,6 @@ export function buildSteps(ctx) {
   const shared = { phone, canCopyImage, tap };
   const steps = [];
 
-  if (platform === 'instagram' && !hasImage) {
-    return {
-      available: false,
-      reason: 'This post is text only, and every Instagram post needs an image. Choose X, Facebook, LinkedIn or Bluesky for this one.',
-      steps: [],
-    };
-  }
-
   if (platform === 'x') {
     if (hasImage) steps.push(imageStep(shared));
     steps.push({
@@ -207,6 +210,7 @@ export function buildSteps(ctx) {
             : 'In the X tab, click the <strong>picture icon</strong> under your post text, then choose the image from your Downloads folder.',
       });
     }
+    if (!hasImage) steps.push(ownPhotoStep(shared, phone ? 'the <strong>picture icon</strong> at the bottom of the post screen' : 'the <strong>picture icon</strong> under your post text'));
     steps.push({
       title: 'Check the tags and post',
       html: `Each tag starts with @ and shows in blue.${missingHandleNote(members, 'x', 'X')} When it looks right, ${tap.toLowerCase()} <strong>Post</strong>.`,
@@ -245,6 +249,7 @@ export function buildSteps(ctx) {
           : 'In the post window, click <strong>Photo/video</strong> (the green picture icon), then choose the image from your Downloads folder.',
       });
     }
+    if (!hasImage) steps.push(ownPhotoStep(shared, phone ? '<strong>Photo/video</strong>' : '<strong>Photo/video</strong> (the green picture icon) in the post window'));
     steps.push({
       title: 'Make it public and post',
       html: `${phone ? 'Under' : 'Next to'} your name at the top of the post, ${tap.toLowerCase()} the audience button and choose <strong>Public</strong>, so your members' offices can see it. Then ${tap.toLowerCase()} <strong>Post</strong>.`,
@@ -272,6 +277,7 @@ export function buildSteps(ctx) {
       title: 'Tag your members of Congress',
       html: `LinkedIn only creates a tag when you choose the person from its own list. For each name below: delete the name from your post, type <strong>@</strong> and start typing the name, then ${tap.toLowerCase()} the right profile when it appears.${tagHelper(members, 'linkedin')}Not every member of Congress is on LinkedIn. If someone does not appear in the list, type their name back in as plain text.`,
     });
+    if (!hasImage) steps.push(ownPhotoStep(shared, phone ? 'the <strong>picture icon</strong> on the post screen' : 'the <strong>picture icon</strong> at the bottom of the post window'));
     steps.push({
       title: 'Post',
       html: `${tap} the <strong>Post</strong> button.`,
@@ -279,7 +285,7 @@ export function buildSteps(ctx) {
   }
 
   if (platform === 'instagram') {
-    steps.push(imageStep({ ...shared, canCopyImage: false }));
+    if (hasImage) steps.push(imageStep({ ...shared, canCopyImage: false }));
     steps.push({
       title: 'Copy your caption',
       html: `${tap} the button below. Your caption is copied to your clipboard, with the Instagram tags for your members already in it.${missingHandleNote(members, 'ig', 'Instagram')}`,
@@ -292,12 +298,19 @@ export function buildSteps(ctx) {
         : 'Click the button below. Instagram opens in a new tab. Log in if you are asked. In the menu on the left, click <strong>Create</strong> (the plus sign), then <strong>Post</strong>.',
       actions: [openAction('instagram')],
     });
-    steps.push({
-      title: 'Choose the image',
-      html: phone
-        ? 'Tap the image you just saved. It is the newest picture in your photos. Tap <strong>Next</strong> until you reach the screen with the caption box.'
-        : 'Click <strong>Select from computer</strong> and choose the image from your Downloads folder. Click <strong>Next</strong> in the top right corner until you see the box that says <strong>Write a caption</strong>.',
-    });
+    steps.push(hasImage
+      ? {
+        title: 'Choose the image',
+        html: phone
+          ? 'Tap the image you just saved. It is the newest picture in your photos. Tap <strong>Next</strong> until you reach the screen with the caption box.'
+          : 'Click <strong>Select from computer</strong> and choose the image from your Downloads folder. Click <strong>Next</strong> in the top right corner until you see the box that says <strong>Write a caption</strong>.',
+      }
+      : {
+        title: 'Choose a photo of your own',
+        html: phone
+          ? 'This post has no graphic, and every Instagram post needs a picture, so make it yours. Tap a photo of you or your family, then tap <strong>Next</strong> until you reach the screen with the caption box.'
+          : 'This post has no graphic, and every Instagram post needs a picture, so make it yours. Click <strong>Select from computer</strong> and choose a photo of you or your family. Click <strong>Next</strong> in the top right corner until you see the box that says <strong>Write a caption</strong>.',
+      });
     steps.push({
       title: 'Paste your caption',
       html: phone
@@ -331,6 +344,7 @@ export function buildSteps(ctx) {
       title: 'Tag your members of Congress',
       html: `Bluesky only creates a tag when you choose the account from its own list. For each name below: delete the name from your post, type <strong>@</strong> and start typing the name, then ${tap.toLowerCase()} the right account when it appears.${tagHelper(members, 'bluesky')}Not every member of Congress is on Bluesky. If someone does not appear in the list, type their name back in as plain text.`,
     });
+    if (!hasImage) steps.push(ownPhotoStep(shared, phone ? 'the <strong>picture icon</strong> at the bottom of the post screen' : 'the <strong>picture icon</strong> under your post text'));
     steps.push({
       title: 'Post',
       html: `${tap} the <strong>Post</strong> button.`,

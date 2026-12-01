@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
-import { indexCampaign, qualifies, isRestricted, fillCommittee, arrangePosts } from './lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, arrangePosts } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
 import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
 import { loadCounts, recordShare, alreadyShared, sharedPlatforms, counterMode } from './counter.js';
@@ -16,6 +16,7 @@ const ICONS = {
   x: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>',
   facebook: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/></svg>',
   linkedin: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
   bluesky: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"/></svg>',
   instagram: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="0.6" fill="currentColor"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
@@ -342,7 +343,23 @@ function visiblePosts() {
 
 /** The post with {{committee}} replaced by the representative's committee. */
 function filled(post) {
-  return fillCommittee(post, currentRep(), state.campaign);
+  return tailorPost(post, currentRep(), state.campaign);
+}
+
+/** The committee Chair or Ranking Member a committee post also tags, or null. */
+function leaderFor(post) {
+  return usesLeader(post) ? committeeLeaderFor(currentRep(), state.campaign, state.data) : null;
+}
+
+/** The finished post for one platform: worded for this representative, with every tag filled in. */
+function rendered(post, platform) {
+  return renderPost(filled(post), membersForPost(post), platform, { leader: leaderFor(post) });
+}
+
+/** Everyone the post tags: the advocate's members, plus the committee leader on a committee post. */
+function tagTargets(post) {
+  const leader = leaderFor(post);
+  return [...membersForPost(post), ...(leader ? [leader.member] : [])];
 }
 
 function refreshLibrary() {
@@ -381,10 +398,10 @@ function renderGrid() {
   const posts = visiblePosts().filter((p) => state.filter === 'All' || p.category === state.filter);
   $('grid').innerHTML = posts
     .map((post) => {
-      const { segments } = renderPost(filled(post), membersForPost(post), 'x');
+      const { segments } = rendered(post, 'x');
       const media = post.image
         ? `<img class="post-card__media${imageIsSquare(post) ? '' : ' post-card__media--fit'}" src="${esc(post.image)}" alt="${esc(post.imageAlt || '')}" loading="lazy" width="${imageSize(post).width}" height="${imageSize(post).height}">`
-        : `<div class="post-card__media post-card__media--text" aria-hidden="true">${ICONS.quote}<span>Text-only post</span></div>`;
+        : `<div class="post-card__media post-card__media--text">${ICONS.camera}<span>Add your own photo</span><small>A picture of you or your family makes this post yours.</small></div>`;
       return `<article class="alz-card alz-card--hover post-card" data-open="${esc(post.id)}">
         ${media}
         <div class="post-card__body">
@@ -490,8 +507,8 @@ function renderPlatforms() {
 
 function renderPreview() {
   const m = state.modal;
-  const members = membersForPost(m.post);
-  const { text, segments } = renderPost(filled(m.post), members, m.platform);
+  const members = tagTargets(m.post);
+  const { text, segments } = rendered(m.post, m.platform);
   const name = PLATFORMS[m.platform].name;
 
   let meta = '';
@@ -524,7 +541,9 @@ function renderPreview() {
         <span class="preview__who"><strong>Your post on ${esc(name)}</strong><span>Preview</span></span>
       </div>
       <p class="preview__text">${segmentsHtml(segments)}</p>
-      ${m.post.image ? `<img class="preview__image" src="${esc(m.post.image)}" alt="${esc(m.post.imageAlt || '')}" width="${imageSize(m.post).width}" height="${imageSize(m.post).height}">` : ''}
+      ${m.post.image
+        ? `<img class="preview__image" src="${esc(m.post.image)}" alt="${esc(m.post.imageAlt || '')}" width="${imageSize(m.post).width}" height="${imageSize(m.post).height}">`
+        : `<div class="preview__own-photo">${ICONS.camera}<p><strong>Add a photo of your own.</strong> This post has no graphic, so a picture of you or your family goes here. The steps show you when to add it.</p></div>`}
     </div>
     ${meta}
     ${tagging}`;
@@ -589,8 +608,8 @@ function renderHow({ focus } = {}) {
     return;
   }
 
-  const members = membersForPost(m.post);
-  const { text } = renderPost(filled(m.post), members, m.platform);
+  const members = tagTargets(m.post);
+  const { text } = rendered(m.post, m.platform);
   const result = buildSteps({
     platform: m.platform,
     device: m.device,
@@ -780,7 +799,7 @@ async function handleAction(el) {
   const members = membersForPost(m.post);
 
   if (action === 'copy-text') {
-    const { text } = renderPost(filled(m.post), members, m.platform);
+    const { text } = rendered(m.post, m.platform);
     const ok = await copyText(text);
     if (ok) {
       flashLabel(el, 'Copied!');

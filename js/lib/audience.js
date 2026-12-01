@@ -4,27 +4,72 @@
 // Pure functions only (no page access), so they can be unit tested.
 
 export const COMMITTEE_TOKEN = '{{committee}}';
+export const LEADER_TOKEN = '{{leader}}';
+// {{ask:wording for House leaders|wording for every other member}}
+const ASK_TOKEN = /\{\{ask:([^|}]*)\|([^}]*)\}\}/g;
 
 /**
  * Turn data/campaign.json into quick lookups.
- * Returns { cosponsors: Set of member ids, committeeOf: Map of member id -> committee name }.
+ *   cosponsors         Set of member ids
+ *   committeeOf        Map of member id -> committee name
+ *   committeeLeaderOf  Map of member id -> { role, id } for the leader of their own
+ *                      party on that committee: the Chair for Republicans, the
+ *                      Ranking Member for everyone else
+ *   leaders            Set of member ids for House leaders and committee Chairs
+ *                      and Ranking Members
  */
 export function indexCampaign(campaign) {
   const cosponsors = new Set(((campaign && campaign.cosponsors) || []).map((m) => m.id));
+  const leaders = new Set(((campaign && campaign.leaders) || []).map((m) => m.id));
   const committeeOf = new Map();
+  const committeeLeaderOf = new Map();
   for (const committee of (campaign && campaign.committees) || []) {
-    for (const m of committee.members || []) committeeOf.set(m.id, committee.name);
+    for (const m of committee.members || []) {
+      committeeOf.set(m.id, committee.name);
+      const republican = m.party === 'R';
+      const leader = republican ? committee.chair : committee.rankingMember;
+      if (leader && leader.id) committeeLeaderOf.set(m.id, { role: republican ? 'Chair' : 'Ranking Member', id: leader.id });
+    }
   }
-  return { cosponsors, committeeOf };
+  return { cosponsors, committeeOf, committeeLeaderOf, leaders };
 }
 
-/** What we know about one House member: { cosponsor, committee } (committee is a name or null). */
+/**
+ * What we know about one House member:
+ *   cosponsor  they sponsor or cosponsor the bill
+ *   committee  the name of their committee, or null
+ *   leader     they are a House leader or a committee Chair or Ranking Member
+ */
 export function repFacts(rep, index) {
-  if (!rep || !index) return { cosponsor: false, committee: null };
+  if (!rep || !index) return { cosponsor: false, committee: null, leader: false };
   return {
     cosponsor: index.cosponsors.has(rep.id),
     committee: index.committeeOf.get(rep.id) || null,
+    leader: index.leaders.has(rep.id),
   };
+}
+
+/** Find a current House member in data/members.json by id. */
+export function findHouseMember(data, id) {
+  for (const st of Object.values((data && data.states) || {})) {
+    for (const rep of Object.values(st.rep || {})) {
+      if (rep && rep.id === id) return rep;
+    }
+  }
+  return null;
+}
+
+/**
+ * The committee leader a committee post should also tag for this representative:
+ * { role: "Chair" | "Ranking Member", member } or null.
+ * The member is given the role as their title, so they read "Chair Jane Doe"
+ * wherever a name is written out.
+ */
+export function committeeLeaderFor(rep, index, data) {
+  const entry = rep && index && index.committeeLeaderOf.get(rep.id);
+  if (!entry) return null;
+  const member = findHouseMember(data, entry.id);
+  return member ? { role: entry.role, member: { ...member, title: entry.role } } : null;
 }
 
 /** True when a post is limited to some advocates. */
@@ -52,15 +97,32 @@ export function qualifies(post, rep, index) {
   return true;
 }
 
-/** A copy of the post with {{committee}} replaced by the representative's committee name. */
-export function fillCommittee(post, rep, index) {
-  const { committee } = repFacts(rep, index);
-  const swap = (text) => (typeof text === 'string' ? text.split(COMMITTEE_TOKEN).join(committee || '[committee]') : text);
-  const filled = { ...post, text: swap(post.text) };
+/**
+ * A copy of the post worded for this advocate's representative:
+ *   {{committee}}  becomes the name of the representative's committee
+ *   {{ask:A|B}}    becomes A when the representative is a House leader or a
+ *                  committee Chair or Ranking Member, and B for every other member
+ *                  (and before a ZIP code is entered)
+ * {{members}} and {{leader}} are left for renderPost, which knows the platform.
+ */
+export function tailorPost(post, rep, index) {
+  const { committee, leader } = repFacts(rep, index);
+  const swap = (text) => {
+    if (typeof text !== 'string') return text;
+    return text
+      .split(COMMITTEE_TOKEN).join(committee || '[committee]')
+      .replace(ASK_TOKEN, (_, forLeaders, forOthers) => (leader ? forLeaders : forOthers));
+  };
+  const tailored = { ...post, text: swap(post.text) };
   if (post.textByPlatform) {
-    filled.textByPlatform = Object.fromEntries(Object.entries(post.textByPlatform).map(([k, v]) => [k, swap(v)]));
+    tailored.textByPlatform = Object.fromEntries(Object.entries(post.textByPlatform).map(([k, v]) => [k, swap(v)]));
   }
-  return filled;
+  return tailored;
+}
+
+/** True when a post tags the committee's Chair or Ranking Member. */
+export function usesLeader(post) {
+  return JSON.stringify([post.text, post.textByPlatform || {}]).includes(LEADER_TOKEN);
 }
 
 /** True for a post written for members of a committee. */

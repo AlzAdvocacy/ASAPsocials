@@ -7,7 +7,7 @@ import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../
 import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
-import { indexCampaign, qualifies, isRestricted, fillCommittee, repFacts, arrangePosts, isCommitteePost } from '../js/lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader } from '../js/lib/audience.js';
 
 const sen1 = { id: 'A1', name: 'Ada One', last: 'One', title: 'Sen.', x: 'SenOne', fb: 'SenatorOne', ig: 'sen.one', li: null };
 const sen2 = { id: 'B2', name: 'Bo Two', last: 'Two', title: 'Sen.', x: null, fb: null, ig: null, li: null };
@@ -105,10 +105,6 @@ test('every platform and device produces steps that end with the confirm button'
       for (const hasImage of [true, false]) {
         for (const canCopyImage of [true, false]) {
           const result = buildSteps({ platform, device, hasImage, canCopyImage, members: [sen1, sen2, rep], pasteKeys: ['Ctrl', 'V'] });
-          if (platform === 'instagram' && !hasImage) {
-            assert.equal(result.available, false);
-            continue;
-          }
           assert.equal(result.available, true);
           const last = result.steps[result.steps.length - 1];
           assert.equal(last.actions[0].action, 'confirm');
@@ -119,6 +115,9 @@ test('every platform and device produces steps that end with the confirm button'
           // An image always comes with a way to get it.
           if (hasImage) assert.ok(actions.includes('download-image') || actions.includes('copy-image'));
           if (!hasImage) assert.ok(!actions.includes('download-image') && !actions.includes('copy-image'));
+          // A post with no graphic invites the advocate's own photo on every platform.
+          const titles = result.steps.map((s) => s.title);
+          assert.equal(titles.some((title) => /photo of your own/.test(title)), !hasImage, `${platform} ${device} own-photo step`);
           if (device === 'phone') assert.ok(!actions.includes('copy-image'), 'phones save the image instead of copying it');
         }
       }
@@ -194,11 +193,69 @@ test('posts limited to some advocates only show when the representative qualifie
   assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(both, r, index)), [false, true, false, false]);
   assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(offCommittee, r, index)), [true, false, false, true]);
 
-  assert.deepEqual(repFacts(committeeCosponsor, index), { cosponsor: true, committee: 'Energy & Commerce' });
-  const filledPost = fillCommittee({ ...committee, textByPlatform: { x: 'short {{committee}}' } }, onlyCommittee, index);
+  assert.deepEqual(repFacts(committeeCosponsor, index), { cosponsor: true, committee: 'Energy & Commerce', leader: false });
+  const filledPost = tailorPost({ ...committee, textByPlatform: { x: 'short {{committee}}' } }, onlyCommittee, index);
   assert.equal(filledPost.text, '{{members}} Energy & Commerce');
   assert.equal(filledPost.textByPlatform.x, 'short Energy & Commerce');
   assert.equal(committee.text, '{{members}} {{committee}}', 'the original post is not changed');
+});
+
+test('committee posts tag the Chair for Republicans and the Ranking Member for Democrats', () => {
+  const data = { states: { XX: { rep: {
+    1: { id: 'R1', name: 'Rae Red', title: 'Rep.', x: 'RepRed' },
+    2: { id: 'D1', name: 'Dee Blue', title: 'Rep.', x: 'RepBlue' },
+    3: { id: 'CH', name: 'Cal Chair', title: 'Rep.', x: 'ChairCal', ig: null },
+    4: { id: 'RM', name: 'Ria Ranking', title: 'Rep.', x: null },
+    5: { id: 'ZZ', name: 'Zed Other', title: 'Rep.', x: 'RepZed' },
+  } } } };
+  const index = indexCampaign({
+    leaders: [{ id: 'CH' }, { id: 'RM' }],
+    committees: [{ key: 'c', name: 'Ways & Means', chair: { id: 'CH' }, rankingMember: { id: 'RM' },
+      members: [{ id: 'R1', party: 'R' }, { id: 'D1', party: 'D' }] }],
+  });
+  const red = data.states.XX.rep[1];
+  const blue = data.states.XX.rep[2];
+  const other = data.states.XX.rep[5];
+
+  const forRed = committeeLeaderFor(red, index, data);
+  assert.equal(forRed.role, 'Chair');
+  assert.equal(forRed.member.id, 'CH');
+  const forBlue = committeeLeaderFor(blue, index, data);
+  assert.equal(forBlue.role, 'Ranking Member');
+  assert.equal(forBlue.member.id, 'RM');
+  assert.equal(committeeLeaderFor(other, index, data), null);
+  assert.equal(committeeLeaderFor(null, index, data), null);
+
+  const post = { id: 'p', text: '{{members}}, please urge {{leader}} to include it.', audience: { committee: true } };
+  assert.equal(usesLeader(post), true);
+  assert.equal(usesLeader({ text: '{{members}}' }), false);
+  // A handle becomes "Chair @handle"; with no handle the name is written out.
+  assert.equal(renderPost(post, [red], 'x', { leader: forRed }).text, '@RepRed, please urge Chair @ChairCal to include it.');
+  assert.equal(renderPost(post, [blue], 'x', { leader: forBlue }).text, '@RepBlue, please urge Ranking Member Ria Ranking to include it.');
+  assert.equal(renderPost(post, [red], 'facebook', { leader: forRed }).text, 'Rep. Rae Red, please urge Chair Cal Chair to include it.');
+  // The leader is a tag like any other, so the page can highlight it and walk the advocate through tagging.
+  const tags = renderPost(post, [red], 'x', { leader: forRed }).segments.filter((s) => s.member);
+  assert.deepEqual(tags.map((s) => [s.text, s.live]), [['@RepRed', true], ['@ChairCal', true]]);
+  // Before a ZIP code is entered there is nobody to name yet.
+  assert.match(renderPost(post, [], 'x').text, /\[your committee\u2019s Chair or Ranking Member\]/);
+});
+
+test('the ask is worded for leaders or for every other member', () => {
+  const index = indexCampaign({ leaders: [{ id: 'SP' }], cosponsors: [], committees: [] });
+  const post = {
+    id: 'p',
+    text: '{{members}}, {{ask:please include|please urge leadership to include}} it. {{ask:Thanks.|Thank you.}}',
+    textByPlatform: { x: '{{members}} {{ask:include|urge leadership to include}} it' },
+  };
+  const speaker = tailorPost(post, { id: 'SP' }, index);
+  assert.equal(speaker.text, '{{members}}, please include it. Thanks.');
+  assert.equal(speaker.textByPlatform.x, '{{members}} include it');
+  const anyone = tailorPost(post, { id: 'ZZ' }, index);
+  assert.equal(anyone.text, '{{members}}, please urge leadership to include it. Thank you.');
+  assert.equal(anyone.textByPlatform.x, '{{members}} urge leadership to include it');
+  // Before a ZIP code is entered, the wording for every other member is shown.
+  assert.equal(tailorPost(post, null, index).text, anyone.text);
+  assert.equal(tailorPost(post, null, null).text, anyone.text);
 });
 
 test('committee posts come first and the rest follow the shuffle', () => {
@@ -252,17 +309,34 @@ test('the shipped data files are consistent', async () => {
     const usesCommittee = JSON.stringify(p).includes('{{committee}}');
     if (usesCommittee) assert.equal(p.audience && p.audience.committee, true, `${p.id} names a committee, so it must be limited to committee members`);
     if (p.audience) assert.equal(p.targets, 'house', `${p.id} is limited by House member, so it must tag the House member`);
+    if (usesLeader(p)) assert.equal(p.audience && p.audience.committee, true, `${p.id} tags a committee leader, so it must be limited to committee members`);
   }
-  // Every post still fits X once a long handle and the longest committee name are filled in.
+  for (const c of campaign.committees) {
+    assert.ok(houseIds.has(c.chair.id) && houseIds.has(c.rankingMember.id), `${c.name} has a Chair and Ranking Member on file`);
+    for (const m of c.members) assert.ok(['R', 'D'].includes(m.party), `${m.name} has a party`);
+  }
+  for (const m of campaign.leaders) assert.ok(houseIds.has(m.id), `${m.name} in leaders is a current House member`);
+  // Every post still fits X and Bluesky for every wording: leaders, other members,
+  // and each committee with its Chair or Ranking Member tagged.
   const index = indexCampaign(campaign);
-  const longest = campaign.committees.map((c) => c.name).sort((a, b) => b.length - a.length)[0];
+  const longHandle = { id: 'LONG', name: 'Marjorie Taylor Greene Jr., III', title: 'Rep.', x: 'RepStricklandWA' };
+  const variants = [{ rep: null, leader: null }, { rep: { id: campaign.leaders[0].id }, leader: null }];
+  for (const c of campaign.committees) {
+    for (const party of ['R', 'D']) {
+      const member = c.members.find((m) => m.party === party);
+      variants.push({ rep: member, leader: committeeLeaderFor(member, index, members) });
+    }
+  }
   for (const p of posts) {
-    const x = (p.textByPlatform && p.textByPlatform.x) || p.text;
-    const length = xLength(x.replace('{{members}}', '@RepStricklandWA').replace('{{committee}}', longest));
-    assert.ok(length <= 280, `${p.id} is ${length} characters on X`);
-    // On Bluesky the member's name is written out, which is longer than a handle.
-    const sky = templateFor(p, 'bluesky').replace('{{members}}', 'Rep. Marjorie Taylor Greene Jr., III').replace('{{committee}}', longest);
-    assert.ok(blueskyLength(sky) <= BLUESKY_LIMIT, `${p.id} is ${blueskyLength(sky)} characters on Bluesky`);
+    for (const v of variants) {
+      if (v.rep && !qualifies(p, v.rep, index) && p.audience) continue;
+      const tailored = tailorPost(p, v.rep, index);
+      const onX = renderPost(tailored, [longHandle], 'x', { leader: v.leader }).text;
+      const onSky = renderPost(tailored, [longHandle], 'bluesky', { leader: v.leader }).text;
+      assert.ok(!/\{\{/.test(onX + onSky), `${p.id} has no unfilled token`);
+      assert.ok(xLength(onX) <= 280, `${p.id} is ${xLength(onX)} characters on X`);
+      assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} is ${blueskyLength(onSky)} characters on Bluesky`);
+    }
   }
   assert.ok(index.cosponsors.size > 200);
 

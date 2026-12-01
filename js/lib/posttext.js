@@ -5,6 +5,8 @@ import { fullTitle } from './members.js';
 
 export const MEMBERS_TOKEN = '{{members}}';
 export const MEMBERS_PLACEHOLDER = '[your members of Congress]';
+export const LEADER_TOKEN = '{{leader}}';
+export const LEADER_PLACEHOLDER = '[your committee\u2019s Chair or Ranking Member]';
 export const X_LIMIT = 280;
 export const BLUESKY_LIMIT = 300;
 
@@ -52,10 +54,11 @@ export function blueskyLength(text) {
  * Returns { text, segments } where segments lets the page highlight each tag:
  *   [{ text: "Thank you " }, { text: "@SenExample", member, live: true }, ...]
  * With no members yet (ZIP not entered) the token becomes a visible placeholder.
+ * extras.leader ({ role, member }) fills {{leader}}, the committee Chair or
+ * Ranking Member a committee post also tags.
  */
-export function renderPost(post, members, platform) {
+export function renderPost(post, members, platform, extras = {}) {
   const template = templateFor(post, platform);
-  const pieces = template.split(MEMBERS_TOKEN);
   const segments = [];
 
   let mentionSegments;
@@ -80,9 +83,20 @@ export function renderPost(post, members, platform) {
     }
   }
 
-  pieces.forEach((piece, i) => {
-    if (piece) segments.push({ text: piece });
-    if (i < pieces.length - 1) segments.push(...mentionSegments);
+  // The committee leader a committee post also tags: "Chair @handle" where the
+  // platform makes tags by itself, "Chair Jane Doe" where the advocate tags by hand.
+  let leaderSegments;
+  if (!extras.leader) {
+    leaderSegments = [{ text: LEADER_PLACEHOLDER, placeholder: true }];
+  } else {
+    const mention = { ...mentionFor(extras.leader.member, platform), member: extras.leader.member };
+    leaderSegments = mention.live ? [{ text: `${extras.leader.role} ` }, mention] : [mention];
+  }
+
+  template.split(/(\{\{members\}\}|\{\{leader\}\})/).forEach((piece) => {
+    if (piece === MEMBERS_TOKEN) segments.push(...mentionSegments);
+    else if (piece === LEADER_TOKEN) segments.push(...leaderSegments);
+    else if (piece) segments.push({ text: piece });
   });
 
   return { text: segments.map((s) => s.text).join(''), segments };
