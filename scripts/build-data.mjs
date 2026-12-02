@@ -68,6 +68,18 @@ function titleFor(type, state) {
   return 'Rep.';
 }
 
+/**
+ * The party a member sits with in Congress, as "R" or "D". An independent is
+ * listed under the party they caucus with. The posts use this to decide which
+ * House leader a representative is asked to urge.
+ */
+function caucusOf(term) {
+  const side = term.party === 'Independent' ? term.caucus : term.party;
+  if (side === 'Republican') return 'R';
+  if (side === 'Democrat') return 'D';
+  return null;
+}
+
 function cleanHandle(kind, value, who, problems) {
   if (value === undefined || value === null || value === '') return null;
   const v = String(value).trim().replace(/^@/, '');
@@ -117,6 +129,7 @@ async function main() {
       name,
       last: person.name.last,
       title,
+      caucus: caucusOf(term),
       x: cleanHandle('x', s.twitter, who, problems),
       fb: cleanHandle('fb', s.facebook, who, problems),
       ig: cleanHandle('ig', s.instagram, who, problems),

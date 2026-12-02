@@ -6,22 +6,30 @@
     "committees: the House committees that handle the ASAP Act, without each committee's Chair and Ranking Member. A post with \"audience\": { \"committee\": true } shows only to advocates whose representative is on one of these lists, and {{committee}} in that post becomes the committee's name.",
     "Each member is matched by id (their Bioguide ID, the same id used in members.json). name and district are there so the list is readable.",
     "committees, chair and rankingMember: a committee post tags the committee's Chair when the advocate's representative is a Republican and its Ranking Member when they are a Democrat. That is what {{leader}} in a post becomes. Each committee member's party (R or D) decides which one.",
-    "leaders: the Speaker, the House Democratic Leader, and the Chairs and Ranking Members of the two committees. In a post, {{ask:A|B}} shows wording A when the advocate's representative is on this list and wording B for every other member."
+    "leaders: the Speaker, the House Majority Leader, the House Democratic Leader, and the Chairs and Ranking Members of the two committees. In a post, {{ask:A|B}} shows wording A when the advocate's representative is on this list and wording B for every other member.",
+    "urge: who each kind of representative is asked to urge in the posts for everyone. That is what {{houseleader}} in a post becomes. republican is for a Republican representative who is not on either committee, republicanOnCommittee is for a Republican who is, and democrat is for a Democratic representative. An independent follows the party they caucus with. Each entry has the leader's id (matched to members.json), their name so the list is readable, and role, the title written before their name or tag. Add x, fb or ig to an entry to tag a leadership account on that platform in place of the member's own office account. A representative on the leaders list is asked directly and is never told to urge anybody."
   ],
   "asOf": "2026-11-30",
   "sources": {
     "cosponsors": "Congress.gov, H.R. 6130 sponsor and cosponsors",
     "committees": "ASAP Act Social Media Post Ideas draft, November 2026",
-    "leaders": "ASAP Act Social Media Post Ideas draft, November 2026"
+    "leaders": "ASAP Act Social Media Post Ideas draft, November 2026, plus the House Majority Leader, added December 2, 2026",
+    "urge": "Staff direction, December 2, 2026. The Speaker's X account, SpeakerJohnson, was supplied by staff"
   },
   "leaders": [
     { "id": "J000299", "name": "Mike Johnson", "district": "LA-4", "role": "Speaker of the House" },
+    { "id": "S001176", "name": "Steve Scalise", "district": "LA-1", "role": "House Majority Leader" },
     { "id": "J000294", "name": "Hakeem S. Jeffries", "district": "NY-8", "role": "House Democratic Leader" },
     { "id": "G000558", "name": "Brett Guthrie", "district": "KY-2", "role": "Chair, Energy & Commerce Committee" },
     { "id": "P000034", "name": "Frank Pallone, Jr.", "district": "NJ-6", "role": "Ranking Member, Energy & Commerce Committee" },
     { "id": "S001195", "name": "Jason Smith", "district": "MO-8", "role": "Chair, Ways & Means Committee" },
     { "id": "N000015", "name": "Richard E. Neal", "district": "MA-1", "role": "Ranking Member, Ways & Means Committee" }
   ],
+  "urge": {
+    "republican": { "id": "J000299", "name": "Mike Johnson", "role": "Speaker", "x": "SpeakerJohnson" },
+    "republicanOnCommittee": { "id": "S001176", "name": "Steve Scalise", "role": "Majority Leader" },
+    "democrat": { "id": "J000294", "name": "Hakeem S. Jeffries", "role": "Minority Leader" }
+  },
   "cosponsors": [
     { "id": "B001323", "name": "Nicholas J. Begich III", "district": "AK-At-Large" },
     { "id": "M001212", "name": "Barry Moore", "district": "AL-1" },

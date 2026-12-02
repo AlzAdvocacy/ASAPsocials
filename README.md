@@ -149,15 +149,52 @@ are listed in `data/campaign.json`.
 ## The ask changes with who is being asked
 
 The posts for everyone carry two wordings of the ask, written as
-`{{ask:A|B}}` in `posts.json`:
+`{{ask:A|B}}` in `posts.json`. Wording B names the House leader that
+representative is asked to urge:
 
-| The advocate's representative is | Ask |
+| The advocate's representative is | The post asks them to |
 | --- | --- |
-| The Speaker, the House Democratic Leader, or a Chair or Ranking Member of Energy & Commerce or Ways & Means | Wording A: include the ASAP Act in the year-end package |
-| Any other member, including committee members | Wording B: urge leadership to include the ASAP Act in the year-end package |
-| Not known yet (no ZIP code) | Wording B |
+| The Speaker, the House Majority Leader, the House Democratic Leader, or a Chair or Ranking Member of Energy & Commerce or Ways & Means | Wording A: include the ASAP Act in the year-end package |
+| A Republican who is not on either committee | Wording B: urge the Speaker to include it, as in "please urge @SpeakerJohnson to include" |
+| A Republican on Energy & Commerce or Ways & Means | Wording B: urge the Majority Leader, as in "please urge Majority Leader @SteveScalise to include" |
+| A Democrat, on a committee or not | Wording B: urge the Minority Leader, as in "please urge Minority Leader @RepJeffries to include" |
+| Not known yet (no ZIP code) | Wording B, with [House leadership] where the leader will go |
 
-The 6 leaders are listed under `leaders` in `data/campaign.json`.
+In `posts.json`, wording B holds `{{houseleader}}` where the leader goes. Who
+holds each role is listed under `urge` in `data/campaign.json`, and the 7
+leaders who are asked directly are listed under `leaders`.
+
+How the leader is written:
+
+- **X and Instagram** tag the leader. The role is written before the tag
+  unless the account name already says it, so it is "@SpeakerJohnson" and
+  "Majority Leader @SteveScalise".
+- **Facebook, LinkedIn and Bluesky** write the name with the role, "Speaker
+  Mike Johnson", and the directions walk the advocate through tagging him,
+  the same way they do for the advocate's own representative.
+- **The leader is named as fully as the post has room for.** Naming a leader
+  adds up to 19 characters. When that would push a post over the X or Bluesky
+  limit, the role is dropped and the tag kept ("please urge @RepJeffries to").
+  If it still does not fit, the post says "urge leadership", as every post did
+  before. Today the role is dropped on X for 3 of the longer posts, and
+  "leadership" is used for about 6 members who have no X handle on file.
+
+Things to confirm:
+
+- **The accounts.** `@SpeakerJohnson` on X was supplied by staff. For the
+  Speaker on Facebook and Instagram, and for the two leaders everywhere, the
+  posts use the office accounts already on file (`@RepMikeJohnson`,
+  `@SteveScalise`, `@RepJeffries`), not separate leadership accounts. To use a
+  leadership account, add `x`, `fb` or `ig` to that leader's entry under
+  `urge`. A web search from here could not confirm any of these handles.
+- **Each member's party** comes from the public member list (the `caucus`
+  field in `data/members.json`, added December 2, 2026). It agrees with the
+  party given for all 93 committee members in `campaign.json`.
+- **An independent follows the party they caucus with.** The one House
+  independent on file, Rep. Kevin Kiley of California, caucuses with
+  Republicans, so his constituents are asked to urge the Speaker.
+- **A vacant House seat** has nobody to go by, so those posts tag the
+  advocate's senators and say "urge leadership".
 
 Who qualifies is listed in `data/campaign.json`. **Update it when a member signs
 on as a cosponsor**, and change its `asOf` date. Until then that member's
@@ -187,7 +224,7 @@ Limits worth knowing:
 | `data/members.json` | Current members and their X, Facebook and Instagram accounts | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators), a volunteer-maintained public domain dataset of official accounts |
 | `data/zips/0.json` to `9.json` | ZIP code to congressional district | [us-zipcodes-congress](https://github.com/OpenSourceActivismTech/us-zipcodes-congress) `zccd.csv`, built from U.S. Census files for the 119th Congress |
 | `data/handle-overrides.json` | Staff corrections and additions, including the results of a cross-check against Quorum | You |
-| `data/campaign.json` | House cosponsors of the ASAP Act and the members of the two House committees, used to decide who sees the limited posts | Congress.gov and the November 2026 post draft, kept up to date by you |
+| `data/campaign.json` | House cosponsors of the ASAP Act, the members of the two House committees, the House leaders, and who each kind of representative is asked to urge | Congress.gov and the November 2026 post draft, kept up to date by you |
 
 Refresh the data:
 

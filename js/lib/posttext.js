@@ -7,6 +7,10 @@ export const MEMBERS_TOKEN = '{{members}}';
 export const MEMBERS_PLACEHOLDER = '[your members of Congress]';
 export const LEADER_TOKEN = '{{leader}}';
 export const LEADER_PLACEHOLDER = '[your committee\u2019s Chair or Ranking Member]';
+export const HOUSE_LEADER_TOKEN = '{{houseleader}}';
+export const HOUSE_LEADER_PLACEHOLDER = '[House leadership]';
+// What {{houseleader}} says when there is nobody to name for this representative.
+export const HOUSE_LEADER_FALLBACK = 'leadership';
 export const X_LIMIT = 280;
 export const BLUESKY_LIMIT = 300;
 
@@ -56,8 +60,34 @@ export function blueskyLength(text) {
  * With no members yet (ZIP not entered) the token becomes a visible placeholder.
  * extras.leader ({ role, member }) fills {{leader}}, the committee Chair or
  * Ranking Member a committee post also tags.
+ * extras.houseLeader ({ role, member }) fills {{houseleader}}, the Speaker,
+ * Majority Leader or Minority Leader the representative is asked to urge.
+ * Without one it reads "leadership" once members are known.
  */
 export function renderPost(post, members, platform, extras = {}) {
+  const full = buildPost(post, members, platform, extras, 'full');
+  if (!extras.houseLeader) return full;
+  // X and Bluesky posts have a length limit, so the House leader is named as
+  // fully as fits:
+  //   1. in full: "Majority Leader @SteveScalise"
+  //   2. in short: the tag alone, or "Leader Scalise" where a name is written out
+  //   3. not at all: the post says "leadership", as it would with nobody to name
+  const tooLong = (built) => (platform === 'x' && xLength(built.text) > X_LIMIT)
+    || (platform === 'bluesky' && blueskyLength(built.text) > BLUESKY_LIMIT);
+  if (!tooLong(full)) return full;
+  const short = buildPost(post, members, platform, extras, 'short');
+  if (!tooLong(short)) return short;
+  return buildPost(post, members, platform, extras, 'none');
+}
+
+/** "Speaker Johnson", "Leader Scalise": the short way to write a House leader's name. */
+function shortLeaderName({ role, member }) {
+  const title = String(role).trim().split(/\s+/).pop();
+  const last = member.last || String(member.name).trim().split(/\s+/).pop();
+  return `${title} ${last}`;
+}
+
+function buildPost(post, members, platform, extras, leaderForm) {
   const template = templateFor(post, platform);
   const segments = [];
 
@@ -93,9 +123,27 @@ export function renderPost(post, members, platform, extras = {}) {
     leaderSegments = mention.live ? [{ text: `${extras.leader.role} ` }, mention] : [mention];
   }
 
-  template.split(/(\{\{members\}\}|\{\{leader\}\})/).forEach((piece) => {
+  // The House leader the representative is asked to urge: "Majority Leader
+  // @handle" where the platform makes tags by itself, "Majority Leader Jane Doe"
+  // where the advocate tags by hand. The role is left off when the account
+  // name already says it, as in @SpeakerJohnson.
+  let houseLeaderSegments;
+  if (extras.houseLeader && leaderForm !== 'none') {
+    const short = leaderForm === 'short';
+    const mention = { ...mentionFor(extras.houseLeader.member, platform), member: extras.houseLeader.member };
+    const saysRole = /speaker|leader/i.test(mention.text);
+    if (short && !mention.live) mention.text = shortLeaderName(extras.houseLeader);
+    houseLeaderSegments = mention.live && !saysRole && !short ? [{ text: `${extras.houseLeader.role} ` }, mention] : [mention];
+  } else if (members && members.length) {
+    houseLeaderSegments = [{ text: HOUSE_LEADER_FALLBACK }];
+  } else {
+    houseLeaderSegments = [{ text: HOUSE_LEADER_PLACEHOLDER, placeholder: true }];
+  }
+
+  template.split(/(\{\{members\}\}|\{\{leader\}\}|\{\{houseleader\}\})/).forEach((piece) => {
     if (piece === MEMBERS_TOKEN) segments.push(...mentionSegments);
     else if (piece === LEADER_TOKEN) segments.push(...leaderSegments);
+    else if (piece === HOUSE_LEADER_TOKEN) segments.push(...houseLeaderSegments);
     else if (piece) segments.push({ text: piece });
   });
 

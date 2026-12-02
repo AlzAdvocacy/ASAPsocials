@@ -5,8 +5,10 @@
 
 export const COMMITTEE_TOKEN = '{{committee}}';
 export const LEADER_TOKEN = '{{leader}}';
+export const HOUSE_LEADER_TOKEN = '{{houseleader}}';
 // {{ask:wording for House leaders|wording for every other member}}
-const ASK_TOKEN = /\{\{ask:([^|}]*)\|([^}]*)\}\}/g;
+// The second wording may itself hold {{houseleader}}.
+const ASK_TOKEN = /\{\{ask:([^|}]*)\|((?:[^{}]|\{\{[a-z]+\}\})*)\}\}/g;
 
 /**
  * Turn data/campaign.json into quick lookups.
@@ -17,21 +19,33 @@ const ASK_TOKEN = /\{\{ask:([^|}]*)\|([^}]*)\}\}/g;
  *                      Ranking Member for everyone else
  *   leaders            Set of member ids for House leaders and committee Chairs
  *                      and Ranking Members
+ *   partyOf            Map of member id -> "R" or "D" for committee members, used
+ *                      when the member data does not say which party a member sits with
+ *   urge               who each kind of representative is asked to urge:
+ *                      { republican, republicanOnCommittee, democrat }, each
+ *                      { id, role, x?, fb?, ig?, li? } or missing
  */
 export function indexCampaign(campaign) {
   const cosponsors = new Set(((campaign && campaign.cosponsors) || []).map((m) => m.id));
   const leaders = new Set(((campaign && campaign.leaders) || []).map((m) => m.id));
   const committeeOf = new Map();
   const committeeLeaderOf = new Map();
+  const partyOf = new Map();
   for (const committee of (campaign && campaign.committees) || []) {
     for (const m of committee.members || []) {
       committeeOf.set(m.id, committee.name);
+      if (m.party === 'R' || m.party === 'D') partyOf.set(m.id, m.party);
       const republican = m.party === 'R';
       const leader = republican ? committee.chair : committee.rankingMember;
       if (leader && leader.id) committeeLeaderOf.set(m.id, { role: republican ? 'Chair' : 'Ranking Member', id: leader.id });
     }
   }
-  return { cosponsors, committeeOf, committeeLeaderOf, leaders };
+  const urge = {};
+  for (const key of ['republican', 'republicanOnCommittee', 'democrat']) {
+    const entry = campaign && campaign.urge && campaign.urge[key];
+    if (entry && entry.id && entry.role) urge[key] = entry;
+  }
+  return { cosponsors, committeeOf, committeeLeaderOf, leaders, partyOf, urge };
 }
 
 /**
@@ -72,6 +86,51 @@ export function committeeLeaderFor(rep, index, data) {
   return member ? { role: entry.role, member: { ...member, title: entry.role } } : null;
 }
 
+/**
+ * The House leader this representative is asked to urge in the posts for
+ * everyone: { role, member } or null. This is what {{houseleader}} becomes.
+ *
+ *   a Republican on one of the committees   the Majority Leader
+ *   any other Republican                    the Speaker
+ *   a Democrat                              the Minority Leader
+ *
+ * "Republican" and "Democrat" mean the party a member sits with in Congress,
+ * so an independent follows the party they caucus with. Who holds each role is
+ * set under "urge" in data/campaign.json.
+ *
+ * Returns null when there is nobody to name: no representative, a
+ * representative whose party is not on file, or a representative who is a
+ * leader themselves (they are asked directly, so the post never needs it).
+ * The post then says "leadership".
+ *
+ * The member is given the role as their title, so they read "Speaker Mike
+ * Johnson" wherever a name is written out. An account listed with the role in
+ * campaign.json (for example the Speaker's own X account) is used in place of
+ * the member's personal office account.
+ */
+export function houseLeaderFor(rep, index, data) {
+  if (!rep || !index || !index.urge) return null;
+  if (index.leaders.has(rep.id)) return null;
+  const side = rep.caucus || index.partyOf.get(rep.id) || null;
+  let key = null;
+  if (side === 'R') key = index.committeeOf.has(rep.id) && index.urge.republicanOnCommittee ? 'republicanOnCommittee' : 'republican';
+  else if (side === 'D') key = 'democrat';
+  const entry = key && index.urge[key];
+  if (!entry || entry.id === rep.id) return null;
+  const member = findHouseMember(data, entry.id);
+  if (!member) return null;
+  const accounts = {};
+  for (const kind of ['x', 'fb', 'ig', 'li']) {
+    if (typeof entry[kind] === 'string' && entry[kind]) accounts[kind] = entry[kind];
+  }
+  return { role: entry.role, member: { ...member, ...accounts, title: entry.role } };
+}
+
+/** True when a post, as worded for this advocate, names the House leader to urge. */
+export function usesHouseLeader(post) {
+  return JSON.stringify([post.text, post.textByPlatform || {}]).includes(HOUSE_LEADER_TOKEN);
+}
+
 /** True when a post is limited to some advocates. */
 export function isRestricted(post) {
   const a = post && post.audience;
@@ -103,7 +162,8 @@ export function qualifies(post, rep, index) {
  *   {{ask:A|B}}    becomes A when the representative is a House leader or a
  *                  committee Chair or Ranking Member, and B for every other member
  *                  (and before a ZIP code is entered)
- * {{members}} and {{leader}} are left for renderPost, which knows the platform.
+ * {{members}}, {{leader}} and {{houseleader}} are left for renderPost, which
+ * knows the platform.
  */
 export function tailorPost(post, rep, index) {
   const { committee, leader } = repFacts(rep, index);

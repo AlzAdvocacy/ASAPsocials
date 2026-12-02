@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../js/lib/members.js';
-import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
+import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, HOUSE_LEADER_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
-import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader } from '../js/lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader, houseLeaderFor, usesHouseLeader } from '../js/lib/audience.js';
 
 const sen1 = { id: 'A1', name: 'Ada One', last: 'One', title: 'Sen.', x: 'SenOne', fb: 'SenatorOne', ig: 'sen.one', li: null };
 const sen2 = { id: 'B2', name: 'Bo Two', last: 'Two', title: 'Sen.', x: null, fb: null, ig: null, li: null };
@@ -256,6 +256,109 @@ test('the ask is worded for leaders or for every other member', () => {
   // Before a ZIP code is entered, the wording for every other member is shown.
   assert.equal(tailorPost(post, null, index).text, anyone.text);
   assert.equal(tailorPost(post, null, null).text, anyone.text);
+
+  // The wording for every other member can name the House leader to urge.
+  // That part is left for renderPost, which knows the platform.
+  const naming = { id: 'n', text: '{{members}}, {{ask:please include|please urge {{houseleader}} to include}} it. {{ask:A|B}}' };
+  assert.equal(tailorPost(naming, { id: 'ZZ' }, index).text, '{{members}}, please urge {{houseleader}} to include it. B');
+  assert.equal(tailorPost(naming, { id: 'SP' }, index).text, '{{members}}, please include it. A');
+  assert.ok(usesHouseLeader(tailorPost(naming, { id: 'ZZ' }, index)));
+  assert.ok(!usesHouseLeader(tailorPost(naming, { id: 'SP' }, index)), 'a leader is asked directly, so nobody else is named');
+  assert.ok(!usesLeader(naming), '{{houseleader}} is not the committee {{leader}}');
+});
+
+test('each representative is asked to urge the right House leader', () => {
+  const johnson = { id: 'SP', name: 'Mike Johnson', last: 'Johnson', title: 'Rep.', caucus: 'R', x: 'RepMikeJohnson', fb: 'RepMikeJohnson', ig: 'RepMikeJohnson' };
+  const scalise = { id: 'ML', name: 'Steve Scalise', last: 'Scalise', title: 'Rep.', caucus: 'R', x: 'SteveScalise', fb: 'RepSteveScalise', ig: 'stevescalise' };
+  const jeffries = { id: 'DL', name: 'Hakeem S. Jeffries', last: 'Jeffries', title: 'Rep.', caucus: 'D', x: 'RepJeffries', fb: 'RepHakeemJeffries', ig: 'repjeffries' };
+  const house = { states: { ZZ: { name: 'Zedland', sen: [], rep: { 1: johnson, 2: scalise, 3: jeffries } } } };
+  const index = indexCampaign({
+    leaders: [{ id: 'SP' }, { id: 'ML' }, { id: 'DL' }, { id: 'CH' }],
+    urge: {
+      republican: { id: 'SP', name: 'Mike Johnson', role: 'Speaker', x: 'SpeakerJohnson' },
+      republicanOnCommittee: { id: 'ML', name: 'Steve Scalise', role: 'Majority Leader' },
+      democrat: { id: 'DL', name: 'Hakeem S. Jeffries', role: 'Minority Leader' },
+    },
+    committees: [{ name: 'Ways & Means', chair: { id: 'CH' }, rankingMember: { id: 'RM' }, members: [{ id: 'R-ON', party: 'R' }, { id: 'D-ON', party: 'D' }] }],
+  });
+  const urged = (rep) => {
+    const leader = houseLeaderFor(rep, index, house);
+    return leader ? `${leader.role} ${leader.member.name}` : null;
+  };
+  // A Republican who is not on a committee is asked to urge the Speaker.
+  assert.equal(urged({ id: 'R-OFF', caucus: 'R' }), 'Speaker Mike Johnson');
+  // A Republican on a committee is asked to urge the Majority Leader.
+  assert.equal(urged({ id: 'R-ON', caucus: 'R' }), 'Majority Leader Steve Scalise');
+  // Every Democrat is asked to urge the Minority Leader, on a committee or not.
+  assert.equal(urged({ id: 'D-OFF', caucus: 'D' }), 'Minority Leader Hakeem S. Jeffries');
+  assert.equal(urged({ id: 'D-ON', caucus: 'D' }), 'Minority Leader Hakeem S. Jeffries');
+  // A committee member's party in campaign.json is used when the member data does not say.
+  assert.equal(urged({ id: 'R-ON' }), 'Majority Leader Steve Scalise');
+  assert.equal(urged({ id: 'D-ON' }), 'Minority Leader Hakeem S. Jeffries');
+  // Nobody to name: no representative, no party on file, or a leader themselves.
+  assert.equal(urged(null), null);
+  assert.equal(urged({ id: 'UNKNOWN' }), null);
+  for (const id of ['SP', 'ML', 'DL', 'CH']) assert.equal(urged({ id, caucus: id === 'DL' ? 'D' : 'R' }), null, id);
+
+  // The leader wears the role as a title, and the Speaker's own X account is
+  // used in place of his office account. Other platforms keep the account on file.
+  const speaker = houseLeaderFor({ id: 'R-OFF', caucus: 'R' }, index, house);
+  assert.equal(speaker.member.title, 'Speaker');
+  assert.equal(speaker.member.x, 'SpeakerJohnson');
+  assert.equal(speaker.member.ig, 'RepMikeJohnson');
+  assert.equal(johnson.x, 'RepMikeJohnson', 'the member data itself is not changed');
+
+  // Without the urge list in campaign.json nobody is named.
+  assert.equal(houseLeaderFor({ id: 'R-OFF', caucus: 'R' }, indexCampaign({ leaders: [], committees: [] }), house), null);
+  // With no Majority Leader listed, a committee Republican falls back to the Speaker.
+  const speakerOnly = indexCampaign({ leaders: [], urge: { republican: { id: 'SP', role: 'Speaker' } }, committees: [{ name: 'W', members: [{ id: 'R-ON', party: 'R' }] }] });
+  assert.equal(houseLeaderFor({ id: 'R-ON', caucus: 'R' }, speakerOnly, house).role, 'Speaker');
+});
+
+test('the House leader is tagged, and named as fully as the post has room for', () => {
+  const member = { id: 'M1', name: 'Cy Three', last: 'Three', title: 'Rep.', x: 'RepThree', ig: 'repthree' };
+  const speaker = { role: 'Speaker', member: { id: 'SP', name: 'Mike Johnson', last: 'Johnson', title: 'Speaker', x: 'SpeakerJohnson', ig: 'RepMikeJohnson' } };
+  const majority = { role: 'Majority Leader', member: { id: 'ML', name: 'Steve Scalise', last: 'Scalise', title: 'Majority Leader', x: 'SteveScalise', ig: 'stevescalise' } };
+  const minority = { role: 'Minority Leader', member: { id: 'DL', name: 'Hakeem S. Jeffries', last: 'Jeffries', title: 'Minority Leader', x: 'RepJeffries', ig: null } };
+  const post = { id: 'p', text: '{{members}}, please urge {{houseleader}} to include the #ASAPAct in the year-end package.' };
+  const on = (platform, houseLeader, p = post, members = [member]) => renderPost(p, members, platform, { houseLeader }).text;
+
+  // X and Instagram tag the leader. The role is written before the tag unless the account name already says it.
+  assert.equal(on('x', speaker), '@RepThree, please urge @SpeakerJohnson to include the #ASAPAct in the year-end package.');
+  assert.equal(on('x', majority), '@RepThree, please urge Majority Leader @SteveScalise to include the #ASAPAct in the year-end package.');
+  assert.equal(on('x', minority), '@RepThree, please urge Minority Leader @RepJeffries to include the #ASAPAct in the year-end package.');
+  assert.equal(on('instagram', speaker), '@repthree, please urge Speaker @RepMikeJohnson to include the #ASAPAct in the year-end package.');
+  // Where the advocate tags by hand, and where no account is on file, the name is written out with the role.
+  assert.equal(on('facebook', speaker), 'Rep. Cy Three, please urge Speaker Mike Johnson to include the #ASAPAct in the year-end package.');
+  assert.equal(on('linkedin', majority), 'Rep. Cy Three, please urge Majority Leader Steve Scalise to include the #ASAPAct in the year-end package.');
+  assert.equal(on('instagram', minority), '@repthree, please urge Minority Leader Hakeem S. Jeffries to include the #ASAPAct in the year-end package.');
+  // The leader is a tag like any other, so the page can list them among the people to tag.
+  const tagged = renderPost(post, [member], 'x', { houseLeader: majority }).segments.filter((s) => s.member).map((s) => s.member.id);
+  assert.deepEqual(tagged, ['M1', 'ML']);
+
+  // Nobody to name: "leadership" once members are known, a placeholder before that.
+  assert.equal(on('x', null), '@RepThree, please urge leadership to include the #ASAPAct in the year-end package.');
+  assert.equal(on('x', null, post, []), `${MEMBERS_PLACEHOLDER}, please urge ${HOUSE_LEADER_PLACEHOLDER} to include the #ASAPAct in the year-end package.`);
+  assert.ok(renderPost(post, [], 'x').segments.some((s) => s.placeholder && s.text === HOUSE_LEADER_PLACEHOLDER));
+
+  // A post too long for X with the role keeps the tag and drops the role...
+  const filler = (n) => 'x'.repeat(n);
+  const long = (n) => ({ id: 'l', text: `${filler(n)} {{members}}, urge {{houseleader}} to include it.` });
+  const base = xLength(on('x', null, long(0))); // the length with "leadership" and no filler
+  const roomy = on('x', majority, long(280 - base - 19));
+  assert.ok(roomy.includes('urge Majority Leader @SteveScalise to') && xLength(roomy) === 280);
+  const tight = on('x', majority, long(280 - base - 18));
+  assert.ok(tight.includes('urge @SteveScalise to') && xLength(tight) <= 280, 'the role is dropped when it does not fit');
+  // ...and one too long even for the tag goes back to "leadership", so it is never longer than before.
+  const tighter = on('x', majority, long(280 - base - 2));
+  assert.ok(tighter.includes('urge leadership to') && xLength(tighter) <= 280);
+  assert.equal(renderPost(long(280 - base - 2), [member], 'x', { houseLeader: majority }).segments.filter((s) => s.member).length, 1);
+  // On Bluesky, where the name is written out, the short form is "Leader Jeffries".
+  const skyBase = blueskyLength(on('bluesky', null, long(0)));
+  const sky = on('bluesky', minority, long(BLUESKY_LIMIT - skyBase - 10));
+  assert.ok(sky.includes('urge Leader Jeffries to') && blueskyLength(sky) <= BLUESKY_LIMIT);
+  // Platforms with no limit always get the full name.
+  assert.ok(on('facebook', minority, long(400)).includes('urge Minority Leader Hakeem S. Jeffries to'));
 });
 
 test('committee posts come first and the rest follow the shuffle', () => {
@@ -366,6 +469,12 @@ test('the shipped data files are consistent', async () => {
   const index = indexCampaign(campaign);
   const longHandle = { id: 'LONG', name: 'Marjorie Taylor Greene Jr., III', title: 'Rep.', x: 'RepStricklandWA' };
   const variants = [{ rep: null, leader: null }, { rep: { id: campaign.leaders[0].id }, leader: null }];
+  // One representative of each kind the House leader wording has: a Republican
+  // and a Democrat who are not on either committee.
+  const reps = Object.values(members.states).flatMap((s) => Object.values(s.rep)).filter(Boolean);
+  for (const side of ['R', 'D']) {
+    variants.push({ rep: reps.find((r) => r.caucus === side && !index.committeeOf.has(r.id) && !index.leaders.has(r.id)), leader: null });
+  }
   for (const c of campaign.committees) {
     for (const party of ['R', 'D']) {
       const member = c.members.find((m) => m.party === party);
@@ -376,14 +485,46 @@ test('the shipped data files are consistent', async () => {
     for (const v of variants) {
       if (v.rep && !qualifies(p, v.rep, index) && p.audience) continue;
       const tailored = tailorPost(p, v.rep, index);
-      const onX = renderPost(tailored, [longHandle], 'x', { leader: v.leader }).text;
-      const onSky = renderPost(tailored, [longHandle], 'bluesky', { leader: v.leader }).text;
+      const houseLeader = usesHouseLeader(tailored) ? houseLeaderFor(v.rep, index, members) : null;
+      const onX = renderPost(tailored, [longHandle], 'x', { leader: v.leader, houseLeader }).text;
+      const onSky = renderPost(tailored, [longHandle], 'bluesky', { leader: v.leader, houseLeader }).text;
+      // Wherever a House leader can be named, the post tags them.
+      if (houseLeader && !p.textByPlatform) assert.ok(onX.includes(`@${houseLeader.member.x}`), `${p.id} tags ${houseLeader.role} ${houseLeader.member.name} on X`);
       assert.ok(!/\{\{/.test(onX + onSky), `${p.id} has no unfilled token`);
       assert.ok(xLength(onX) <= 280, `${p.id} is ${xLength(onX)} characters on X`);
       assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} is ${blueskyLength(onSky)} characters on Bluesky`);
     }
   }
   assert.ok(index.cosponsors.size > 200);
+
+  // Who each kind of representative is asked to urge.
+  assert.deepEqual(Object.keys(campaign.urge), ['republican', 'republicanOnCommittee', 'democrat']);
+  assert.deepEqual(Object.values(campaign.urge).map((u) => u.role), ['Speaker', 'Majority Leader', 'Minority Leader']);
+  assert.equal(campaign.urge.republican.x, 'SpeakerJohnson');
+  for (const u of Object.values(campaign.urge)) {
+    assert.ok(houseIds.has(u.id), `${u.name} is a current House member`);
+    assert.ok(index.leaders.has(u.id), `${u.name} is on the leaders list, so their own constituents ask them directly`);
+  }
+  // Every House member's party side is on file, and it agrees with the committee lists.
+  for (const r of reps) assert.ok(['R', 'D'].includes(r.caucus), `${r.name} has a party side`);
+  const byId = new Map(reps.map((r) => [r.id, r]));
+  for (const cm of campaign.committees.flatMap((c) => c.members)) assert.equal(byId.get(cm.id).caucus, cm.party, `${cm.name} matches campaign.json`);
+  // Every member who is not a leader is asked to urge one of the three, and no leader is asked to urge anybody.
+  const asked = { Speaker: 0, 'Majority Leader': 0, 'Minority Leader': 0 };
+  for (const r of reps) {
+    const leader = houseLeaderFor(r, index, members);
+    assert.equal(Boolean(leader), !index.leaders.has(r.id), r.name);
+    if (!leader) continue;
+    asked[leader.role] += 1;
+    const expected = r.caucus === 'D' ? 'Minority Leader' : index.committeeOf.has(r.id) ? 'Majority Leader' : 'Speaker';
+    assert.equal(leader.role, expected, r.name);
+  }
+  assert.ok(asked.Speaker > 100 && asked['Majority Leader'] > 40 && asked['Minority Leader'] > 150);
+  // The ask in the posts for everyone names the House leader, not "leadership".
+  for (const p of posts) {
+    assert.ok(!/urge leadership/.test(JSON.stringify(p)), `${p.id} names the House leader`);
+    if (!p.audience) assert.ok(usesHouseLeader(p), `${p.id} names the House leader`);
+  }
 
   let checked = 0;
   for (let digit = 0; digit < 10; digit++) {

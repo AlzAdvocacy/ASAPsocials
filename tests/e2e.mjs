@@ -246,7 +246,7 @@ try {
     assert.match(facebook.how, /Chair Brett Guthrie/);
   });
 
-  await step('the ask is "urge leadership" for most members and "include" for House leaders', async () => {
+  await step('the ask names the House leader to urge, and goes straight to House leaders', async () => {
     const card = async (zip) => {
       const p = await (await browser.newContext()).newPage();
       await p.goto(zip ? `${BASE}/?zip=${zip}` : BASE);
@@ -255,12 +255,48 @@ try {
       await p.context().close();
       return text;
     };
-    assert.match(await card('62701'), /please urge leadership to include the #ASAPAct in the year-end package/);
-    assert.match(await card(null), /please urge leadership to include the #ASAPAct/);
-    // NJ-6 is the Ranking Member of Energy & Commerce, so the ask goes straight to them.
-    const leader = await card('07001');
-    assert.match(leader, /please include the #ASAPAct in the year-end package/);
-    assert.doesNotMatch(leader, /urge leadership/);
+    // MT-1 is a Republican who is not on either committee: urge the Speaker.
+    assert.match(await card('59901'), /@RepRyanZinke, please urge @SpeakerJohnson to include the #ASAPAct in the year-end package/);
+    // NJ-7 is a Republican on Energy & Commerce: urge the Majority Leader.
+    assert.match(await card('07023'), /@CongressmanKean, please urge Majority Leader @SteveScalise to include the #ASAPAct/);
+    // IL-13 is a Democrat: urge the Minority Leader.
+    assert.match(await card('62701'), /@RepNikkiB, please urge Minority Leader @RepJeffries to include the #ASAPAct in the year-end package/);
+    // Before a ZIP code is entered there is nobody to name yet.
+    assert.match(await card(null), /please urge \[House leadership\] to include the #ASAPAct/);
+    // NJ-6 is the Ranking Member of Energy & Commerce and LA-1 is the Majority
+    // Leader, so the ask goes straight to them.
+    for (const zip of ['07001', '70005']) {
+      const leader = await card(zip);
+      assert.match(leader, /please include the #ASAPAct in the year-end package/);
+      assert.doesNotMatch(leader, /urge/);
+    }
+  });
+
+  await step('the House leader is listed among the people to tag, platform by platform', async () => {
+    const preview = async (zip, platform) => {
+      const p = await (await browser.newContext()).newPage();
+      await p.goto(`${BASE}/?zip=${zip}#post=asap-gap`);
+      await p.waitForSelector('.steps');
+      if (platform !== 'x') await p.click(`[data-platform="${platform}"]`);
+      const text = (await p.textContent('.preview__text')).replace(/\s+/g, ' ').trim();
+      const tagged = (await p.textContent('.tagging')).replace(/\s+/g, ' ').trim();
+      const how = await p.textContent('#modal-how');
+      await p.context().close();
+      return { text, tagged, how };
+    };
+    const x = await preview('59901', 'x');
+    assert.match(x.tagged, /Rep\. Ryan K\. Zinke.*@RepRyanZinke.*Speaker Mike Johnson.*@SpeakerJohnson/);
+    assert.match(x.how, /tags for Rep\. Ryan K\. Zinke and Speaker Mike Johnson/);
+    // Facebook cannot be tagged ahead of time, so the name is written out with the role
+    // and the directions walk the advocate through tagging him.
+    const facebook = await preview('59901', 'facebook');
+    assert.match(facebook.text, /Rep\. Ryan K\. Zinke, please urge Speaker Mike Johnson to include/);
+    assert.match(facebook.how, /Speaker Mike Johnson: pick the Page at/);
+    // Instagram uses the account on file for him, so the role is written before the tag.
+    const instagram = await preview('59901', 'instagram');
+    assert.match(instagram.text, /please urge Speaker @RepMikeJohnson to include/);
+    const democrat = await preview('62701', 'x');
+    assert.match(democrat.tagged, /Minority Leader Hakeem S\. Jeffries.*@RepJeffries/);
   });
 
   await step('committee posts lead the library and the rest are shuffled on each visit', async () => {
