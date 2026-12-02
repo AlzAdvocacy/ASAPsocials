@@ -7,14 +7,14 @@
     "Each member is matched by id (their Bioguide ID, the same id used in members.json). name and district are there so the list is readable.",
     "committees, chair and rankingMember: a committee post tags the committee's Chair when the advocate's representative is a Republican and its Ranking Member when they are a Democrat. That is what {{leader}} in a post becomes. Each committee member's party (R or D) decides which one.",
     "leaders: the Speaker, the House Majority Leader, the House Democratic Leader, and the Chairs and Ranking Members of the two committees. In a post, {{ask:A|B}} shows wording A when the advocate's representative is on this list and wording B for every other member.",
-    "urge: who each kind of representative is asked to urge in the posts for everyone. That is what {{houseleader}} in a post becomes. republican is for a Republican representative who is not on either committee, republicanOnCommittee is for a Republican who is, and democrat is for a Democratic representative. An independent follows the party they caucus with. Each entry has the leader's id (matched to members.json), their name so the list is readable, and role, the title written before their name or tag. Add x, fb or ig to an entry to tag a leadership account on that platform in place of the member's own office account. A representative on the leaders list is asked directly and is never told to urge anybody."
+    "urge: who each kind of representative is asked to urge in the posts for everyone. That is what {{houseleader}} in a post becomes. republican is for a Republican representative who is not on either committee, republicanOnCommittee is for a Republican who is, and democrat is for a Democratic representative. An independent follows the party they caucus with. Each entry has the leader's id (matched to members.json), their name so the list is readable, and role, the title written before their name or tag. The x, fb and ig in an entry are the accounts the posts tag for that leader, so they stay put when the member data is rebuilt. Leave one out and the account in members.json is used. The Speaker's are his Speaker accounts, not his office accounts as the member for Louisiana's 4th District. On Instagram that is speakermjohnson. The Instagram account speakerjohnson belongs to somebody else. A representative on the leaders list is asked directly and is never told to urge anybody."
   ],
   "asOf": "2026-11-30",
   "sources": {
     "cosponsors": "Congress.gov, H.R. 6130 sponsor and cosponsors",
     "committees": "ASAP Act Social Media Post Ideas draft, November 2026",
     "leaders": "ASAP Act Social Media Post Ideas draft, November 2026, plus the House Majority Leader, added December 2, 2026",
-    "urge": "Staff direction, December 2, 2026. The Speaker's X account, SpeakerJohnson, was supplied by staff"
+    "urge": "Staff direction, December 2, 2026. The accounts listed for the Speaker and the Minority Leader were checked by web search on December 2, 2026 against their profile pages on X, Facebook and Instagram. Their official websites could not be opened from where this was built. The Majority Leader's accounts are the ones in members.json and were not checked the same way"
   },
   "leaders": [
     { "id": "J000299", "name": "Mike Johnson", "district": "LA-4", "role": "Speaker of the House" },
@@ -26,9 +26,9 @@
     { "id": "N000015", "name": "Richard E. Neal", "district": "MA-1", "role": "Ranking Member, Ways & Means Committee" }
   ],
   "urge": {
-    "republican": { "id": "J000299", "name": "Mike Johnson", "role": "Speaker", "x": "SpeakerJohnson" },
+    "republican": { "id": "J000299", "name": "Mike Johnson", "role": "Speaker", "x": "SpeakerJohnson", "fb": "SpeakerJohnson", "ig": "speakermjohnson" },
     "republicanOnCommittee": { "id": "S001176", "name": "Steve Scalise", "role": "Majority Leader" },
-    "democrat": { "id": "J000294", "name": "Hakeem S. Jeffries", "role": "Minority Leader" }
+    "democrat": { "id": "J000294", "name": "Hakeem S. Jeffries", "role": "Minority Leader", "x": "RepJeffries", "fb": "RepJeffries", "ig": "repjeffries" }
   },
   "cosponsors": [
     { "id": "B001323", "name": "Nicholas J. Begich III", "district": "AK-At-Large" },

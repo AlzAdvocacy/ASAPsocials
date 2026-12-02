@@ -172,21 +172,39 @@ How the leader is written:
 - **Facebook, LinkedIn and Bluesky** write the name with the role, "Speaker
   Mike Johnson", and the directions walk the advocate through tagging him,
   the same way they do for the advocate's own representative.
-- **The leader is named as fully as the post has room for.** Naming a leader
-  adds up to 19 characters. When that would push a post over the X or Bluesky
-  limit, the role is dropped and the tag kept ("please urge @RepJeffries to").
-  If it still does not fit, the post says "urge leadership", as every post did
-  before. Today the role is dropped on X for 3 of the longer posts, and
-  "leadership" is used for about 6 members who have no X handle on file.
+- **Room is made for the tag.** Naming a leader adds up to 19 characters.
+  When that would push a post over the X or Bluesky limit, the role is dropped
+  and the tag kept ("please urge @RepJeffries to"). If it still does not fit,
+  a representative who is written out by name because no account is on file is
+  shortened too ("Rep. Smith"). Only if that fails does the post fall back to
+  "urge leadership". Today the role is dropped on X for 3 of the longer posts,
+  names are shortened for 6 members with no X handle on file, and every post
+  tags the leader on X and Instagram for every member. The fallback is used
+  once, on Bluesky, for Puerto Rico's Resident Commissioner.
 
 Things to confirm:
 
-- **The accounts.** `@SpeakerJohnson` on X was supplied by staff. For the
-  Speaker on Facebook and Instagram, and for the two leaders everywhere, the
-  posts use the office accounts already on file (`@RepMikeJohnson`,
-  `@SteveScalise`, `@RepJeffries`), not separate leadership accounts. To use a
-  leadership account, add `x`, `fb` or `ig` to that leader's entry under
-  `urge`. A web search from here could not confirm any of these handles.
+- **The accounts.** The posts tag these, and they are written into `urge` in
+  `data/campaign.json` so a rebuild of the member data cannot change them:
+
+  | Leader | X | Instagram | Facebook Page |
+  | --- | --- | --- | --- |
+  | Speaker Johnson | `@SpeakerJohnson` | `@speakermjohnson` | `SpeakerJohnson` |
+  | Minority Leader Jeffries | `@RepJeffries` | `@repjeffries` | `RepJeffries` |
+  | Majority Leader Scalise | `@SteveScalise` | `@stevescalise` | `RepSteveScalise` |
+
+  The Speaker's and the Minority Leader's were checked on December 2, 2026 by
+  web search against their profile pages. Their official websites could not be
+  opened from where this was built, so a click on each is still worth doing.
+  Two things that check turned up: the Speaker's Instagram is
+  `@speakermjohnson`, and `@speakerjohnson` there belongs to somebody else; and
+  the Minority Leader's Facebook Page is `RepJeffries`, not the
+  `RepHakeemJeffries` the member data had. The Majority Leader's accounts are
+  the ones in the member data and were not checked the same way.
+- **The Speaker's own constituents** in Louisiana's 4th District are a
+  separate case. He is their representative, so their posts ask him directly
+  and tag his office accounts as a member (`@RepMikeJohnson`), not his Speaker
+  accounts.
 - **Each member's party** comes from the public member list (the `caucus`
   field in `data/members.json`, added December 2, 2026). It agrees with the
   party given for all 93 committee members in `campaign.json`.

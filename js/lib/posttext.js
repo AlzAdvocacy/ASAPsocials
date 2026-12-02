@@ -65,19 +65,23 @@ export function blueskyLength(text) {
  * Without one it reads "leadership" once members are known.
  */
 export function renderPost(post, members, platform, extras = {}) {
-  const full = buildPost(post, members, platform, extras, 'full');
+  const full = buildPost(post, members, platform, extras, 'full', false);
   if (!extras.houseLeader) return full;
-  // X and Bluesky posts have a length limit, so the House leader is named as
-  // fully as fits:
-  //   1. in full: "Majority Leader @SteveScalise"
-  //   2. in short: the tag alone, or "Leader Scalise" where a name is written out
-  //   3. not at all: the post says "leadership", as it would with nobody to name
+  // X and Bluesky posts have a length limit. Naming the House leader makes a
+  // post longer, so room is made for the tag one step at a time:
+  //   1. the leader in full: "Majority Leader @SteveScalise"
+  //   2. the leader in short: the tag alone, or "Leader Scalise" where a name is written out
+  //   3. also the advocate's own members in short, where a name is written out
+  //      because no account is on file: "Rep. Smith" for "Rep. Christopher H. Smith"
+  //   4. as a last resort the leader is left out and the post says "leadership"
   const tooLong = (built) => (platform === 'x' && xLength(built.text) > X_LIMIT)
     || (platform === 'bluesky' && blueskyLength(built.text) > BLUESKY_LIMIT);
   if (!tooLong(full)) return full;
-  const short = buildPost(post, members, platform, extras, 'short');
-  if (!tooLong(short)) return short;
-  return buildPost(post, members, platform, extras, 'none');
+  for (const [leaderForm, shortNames] of [['short', false], ['short', true]]) {
+    const built = buildPost(post, members, platform, extras, leaderForm, shortNames);
+    if (!tooLong(built)) return built;
+  }
+  return buildPost(post, members, platform, extras, 'none', true);
 }
 
 /** "Speaker Johnson", "Leader Scalise": the short way to write a House leader's name. */
@@ -87,7 +91,13 @@ function shortLeaderName({ role, member }) {
   return `${title} ${last}`;
 }
 
-function buildPost(post, members, platform, extras, leaderForm) {
+/** "Rep. Smith": the short way to write out a member with no account on the platform. */
+function shortMemberName(member) {
+  const last = member.last || String(member.name).trim().split(/\s+/).pop();
+  return `${member.title} ${last}`;
+}
+
+function buildPost(post, members, platform, extras, leaderForm, shortNames) {
   const template = templateFor(post, platform);
   const segments = [];
 
@@ -95,7 +105,11 @@ function buildPost(post, members, platform, extras, leaderForm) {
   if (!members || !members.length) {
     mentionSegments = [{ text: MEMBERS_PLACEHOLDER, placeholder: true }];
   } else {
-    const mentions = members.map((m) => ({ ...mentionFor(m, platform), member: m }));
+    const mentions = members.map((m) => {
+      const mention = { ...mentionFor(m, platform), member: m };
+      if (shortNames && !mention.live) mention.text = shortMemberName(m);
+      return mention;
+    });
     const allHandles = mentions.every((m) => m.live);
     mentionSegments = [];
     if (allHandles) {

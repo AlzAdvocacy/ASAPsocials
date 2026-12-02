@@ -359,6 +359,15 @@ test('the House leader is tagged, and named as fully as the post has room for', 
   assert.ok(sky.includes('urge Leader Jeffries to') && blueskyLength(sky) <= BLUESKY_LIMIT);
   // Platforms with no limit always get the full name.
   assert.ok(on('facebook', minority, long(400)).includes('urge Minority Leader Hakeem S. Jeffries to'));
+
+  // A member with no X account is written out by name, which takes more room.
+  // Before the leader's tag is given up, that name is shortened to make room for it.
+  const noHandle = { id: 'M2', name: 'Christopher H. Smith', last: 'Smith', title: 'Rep.', x: null };
+  const nameBase = xLength(on('x', null, long(0), [noHandle]));
+  const squeezed = on('x', speaker, long(280 - nameBase - 2), [noHandle]);
+  assert.ok(squeezed.includes('Rep. Smith, urge @SpeakerJohnson to') && xLength(squeezed) <= 280, squeezed);
+  // With room to spare the full name stays.
+  assert.ok(on('x', speaker, long(100), [noHandle]).includes('Rep. Christopher H. Smith, urge @SpeakerJohnson to'));
 });
 
 test('committee posts come first and the rest follow the shuffle', () => {
@@ -500,7 +509,11 @@ test('the shipped data files are consistent', async () => {
   // Who each kind of representative is asked to urge.
   assert.deepEqual(Object.keys(campaign.urge), ['republican', 'republicanOnCommittee', 'democrat']);
   assert.deepEqual(Object.values(campaign.urge).map((u) => u.role), ['Speaker', 'Majority Leader', 'Minority Leader']);
-  assert.equal(campaign.urge.republican.x, 'SpeakerJohnson');
+  // The accounts the posts tag for the Speaker and the Minority Leader are
+  // written down here, so a rebuild of the member data cannot change them.
+  // The Speaker's are his Speaker accounts, not his office accounts as a member.
+  assert.deepEqual([campaign.urge.republican.x, campaign.urge.republican.fb, campaign.urge.republican.ig], ['SpeakerJohnson', 'SpeakerJohnson', 'speakermjohnson']);
+  assert.deepEqual([campaign.urge.democrat.x, campaign.urge.democrat.fb, campaign.urge.democrat.ig], ['RepJeffries', 'RepJeffries', 'repjeffries']);
   for (const u of Object.values(campaign.urge)) {
     assert.ok(houseIds.has(u.id), `${u.name} is a current House member`);
     assert.ok(index.leaders.has(u.id), `${u.name} is on the leaders list, so their own constituents ask them directly`);
@@ -520,6 +533,35 @@ test('the shipped data files are consistent', async () => {
     assert.equal(leader.role, expected, r.name);
   }
   assert.ok(asked.Speaker > 100 && asked['Majority Leader'] > 40 && asked['Minority Leader'] > 150);
+
+  // Every post, for every House member who sees it: wherever the post names a
+  // House leader, X and Instagram tag that leader's proper account, and
+  // Facebook's directions point at their proper Page.
+  const proper = {
+    Speaker: { x: '@SpeakerJohnson', instagram: '@speakermjohnson', fb: 'SpeakerJohnson' },
+    'Minority Leader': { x: '@RepJeffries', instagram: '@repjeffries', fb: 'RepJeffries' },
+    'Majority Leader': { x: '@SteveScalise', instagram: '@stevescalise', fb: 'RepSteveScalise' },
+  };
+  let tagsChecked = 0;
+  for (const r of reps) {
+    const leader = houseLeaderFor(r, index, members);
+    if (!leader) continue;
+    assert.equal(leader.member.fb, proper[leader.role].fb, `${leader.role} Facebook Page`);
+    for (const p of posts) {
+      if (!qualifies(p, r, index)) continue;
+      const tailored = tailorPost(p, r, index);
+      if (!usesHouseLeader(tailored)) continue;
+      for (const platform of ['x', 'instagram']) {
+        const text = renderPost(tailored, [r], platform, { houseLeader: leader }).text;
+        assert.ok(text.includes(proper[leader.role][platform]), `${p.id} for ${r.name} on ${platform} tags ${proper[leader.role][platform]}`);
+        if (platform === 'x') assert.ok(xLength(text) <= 280, `${p.id} for ${r.name} is ${xLength(text)} characters on X`);
+        tagsChecked += 1;
+      }
+    }
+  }
+  assert.ok(tagsChecked > 10000);
+  // The Instagram account speakerjohnson belongs to somebody else.
+  assert.ok(!/"ig":\s*"speakerjohnson"/i.test(JSON.stringify(campaign)));
   // The ask in the posts for everyone names the House leader, not "leadership".
   for (const p of posts) {
     assert.ok(!/urge leadership/.test(JSON.stringify(p)), `${p.id} names the House leader`);
