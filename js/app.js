@@ -371,7 +371,8 @@ function rendered(post, platform) {
 
 /**
  * The House leader the post asks this representative to urge: the Speaker,
- * the Majority Leader or the Minority Leader, or null when the post names nobody.
+ * the Minority Leader, or their committee's Chair or Ranking Member, or null
+ * when the post names nobody.
  */
 function houseLeaderOf(post) {
   return usesHouseLeader(filled(post)) ? houseLeaderFor(currentRep(), state.campaign, state.data) : null;

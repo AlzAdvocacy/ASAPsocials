@@ -15,7 +15,7 @@
     "Order: the order of the entries in this file does not matter. On the page, committee posts come first for advocates who qualify, and every other post is shuffled each time the page loads.",
     "{{leader}}: in a committee post, this becomes the committee's Chair (when the advocate's representative is a Republican) or Ranking Member (when they are a Democrat), tagged the same way {{members}} is.",
     "{{ask:A|B}}: two wordings of the ask. A is used when the advocate's representative is the Speaker, the House Democratic Leader, or a committee Chair or Ranking Member (the list is in campaign.json). B is used for every other member and before a ZIP code is entered.",
-    "{{houseleader}}: inside wording B, the House leader that representative is asked to urge, tagged the same way {{members}} is. A Republican representative on one of the committees in campaign.json is asked to urge the Majority Leader, any other Republican the Speaker, and a Democrat the Minority Leader. Who holds each role is set under urge in campaign.json. Before a ZIP code is entered it shows as [House leadership], and when there is nobody to name it reads leadership."
+    "{{houseleader}}: inside wording B, the House leader that representative is asked to urge, tagged the same way {{members}} is. A representative on one of the committees in campaign.json is asked to urge that committee's Chair (a Republican) or Ranking Member (a Democrat). Any other Republican is asked to urge the Speaker, and any other Democrat the Minority Leader, who are set under urge in campaign.json. Before a ZIP code is entered it shows as [House leadership], and when there is nobody to name it reads leadership."
   ],
   "posts": [
     {

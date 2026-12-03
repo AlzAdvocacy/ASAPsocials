@@ -60,8 +60,9 @@ export function blueskyLength(text) {
  * With no members yet (ZIP not entered) the token becomes a visible placeholder.
  * extras.leader ({ role, member }) fills {{leader}}, the committee Chair or
  * Ranking Member a committee post also tags.
- * extras.houseLeader ({ role, member }) fills {{houseleader}}, the Speaker,
- * Majority Leader or Minority Leader the representative is asked to urge.
+ * extras.houseLeader ({ role, member }) fills {{houseleader}}, the leader the
+ * representative is asked to urge: the Speaker, the Minority Leader, or their
+ * committee's Chair or Ranking Member.
  * Without one it reads "leadership" once members are known.
  */
 export function renderPost(post, members, platform, extras = {}) {
@@ -69,8 +70,8 @@ export function renderPost(post, members, platform, extras = {}) {
   if (!extras.houseLeader) return full;
   // X and Bluesky posts have a length limit. Naming the House leader makes a
   // post longer, so room is made for the tag one step at a time:
-  //   1. the leader in full: "Majority Leader @SteveScalise"
-  //   2. the leader in short: the tag alone, or "Leader Scalise" where a name is written out
+  //   1. the leader in full: "Minority Leader @RepJeffries"
+  //   2. the leader in short: the tag alone, or "Leader Jeffries" where a name is written out
   //   3. also the advocate's own members in short, where a name is written out
   //      because no account is on file: "Rep. Smith" for "Rep. Christopher H. Smith"
   //   4. as a last resort the leader is left out and the post says "leadership"
@@ -84,9 +85,9 @@ export function renderPost(post, members, platform, extras = {}) {
   return buildPost(post, members, platform, extras, 'none', true);
 }
 
-/** "Speaker Johnson", "Leader Scalise": the short way to write a House leader's name. */
+/** "Speaker Johnson", "Leader Jeffries", "Chair Guthrie", "Ranking Member Neal": the short way to write a leader's name. */
 function shortLeaderName({ role, member }) {
-  const title = String(role).trim().split(/\s+/).pop();
+  const title = /leader$/i.test(String(role).trim()) ? 'Leader' : String(role).trim();
   const last = member.last || String(member.name).trim().split(/\s+/).pop();
   return `${title} ${last}`;
 }
@@ -137,8 +138,8 @@ function buildPost(post, members, platform, extras, leaderForm, shortNames) {
     leaderSegments = mention.live ? [{ text: `${extras.leader.role} ` }, mention] : [mention];
   }
 
-  // The House leader the representative is asked to urge: "Majority Leader
-  // @handle" where the platform makes tags by itself, "Majority Leader Jane Doe"
+  // The leader the representative is asked to urge: "Minority Leader
+  // @handle" where the platform makes tags by itself, "Minority Leader Jane Doe"
   // where the advocate tags by hand. The role is left off when the account
   // name already says it, as in @SpeakerJohnson.
   let houseLeaderSegments;

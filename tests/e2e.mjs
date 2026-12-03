@@ -257,19 +257,22 @@ try {
     };
     // MT-1 is a Republican who is not on either committee: urge the Speaker.
     assert.match(await card('59901'), /@RepRyanZinke, please urge @SpeakerJohnson to include the #ASAPAct in the year-end package/);
-    // NJ-7 is a Republican on Energy & Commerce: urge the Majority Leader.
-    assert.match(await card('07023'), /@CongressmanKean, please urge Majority Leader @SteveScalise to include the #ASAPAct/);
-    // IL-13 is a Democrat: urge the Minority Leader.
+    // NJ-7 is a Republican on Energy & Commerce: urge that committee's Chair.
+    assert.match(await card('07023'), /@CongressmanKean, please urge Chair @RepGuthrie to include the #ASAPAct/);
+    // MA-3 is a Democrat on Energy & Commerce: urge that committee's Ranking Member.
+    assert.match(await card('01430'), /@RepLoriTrahan, please urge Ranking Member @FrankPallone to include the #ASAPAct/);
+    // VA-8 is a Democrat on Ways & Means, which has its own Ranking Member.
+    assert.match(await card('22041'), /@RepDonBeyer, please urge Ranking Member @RepRichardNeal to include the #ASAPAct/);
+    // LA-1 is the Majority Leader, a Republican on neither committee: urge the Speaker.
+    assert.match(await card('70005'), /@SteveScalise, please urge @SpeakerJohnson to include the #ASAPAct/);
+    // IL-13 is a Democrat on neither committee: urge the Minority Leader.
     assert.match(await card('62701'), /@RepNikkiB, please urge Minority Leader @RepJeffries to include the #ASAPAct in the year-end package/);
     // Before a ZIP code is entered there is nobody to name yet.
     assert.match(await card(null), /please urge \[House leadership\] to include the #ASAPAct/);
-    // NJ-6 is the Ranking Member of Energy & Commerce and LA-1 is the Majority
-    // Leader, so the ask goes straight to them.
-    for (const zip of ['07001', '70005']) {
-      const leader = await card(zip);
-      assert.match(leader, /please include the #ASAPAct in the year-end package/);
-      assert.doesNotMatch(leader, /urge/);
-    }
+    // NJ-6 is the Ranking Member of Energy & Commerce, so the ask goes straight to him.
+    const leader = await card('07001');
+    assert.match(leader, /please include the #ASAPAct in the year-end package/);
+    assert.doesNotMatch(leader, /urge/);
   });
 
   await step('the House leader is listed among the people to tag, platform by platform', async () => {

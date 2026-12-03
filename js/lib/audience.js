@@ -21,8 +21,8 @@ const ASK_TOKEN = /\{\{ask:([^|}]*)\|((?:[^{}]|\{\{[a-z]+\}\})*)\}\}/g;
  *                      and Ranking Members
  *   partyOf            Map of member id -> "R" or "D" for committee members, used
  *                      when the member data does not say which party a member sits with
- *   urge               who each kind of representative is asked to urge:
- *                      { republican, republicanOnCommittee, democrat }, each
+ *   urge               who a representative who is not on a committee is asked
+ *                      to urge: { republican, democrat }, each
  *                      { id, role, x?, fb?, ig?, li? } or missing
  */
 export function indexCampaign(campaign) {
@@ -41,7 +41,7 @@ export function indexCampaign(campaign) {
     }
   }
   const urge = {};
-  for (const key of ['republican', 'republicanOnCommittee', 'democrat']) {
+  for (const key of ['republican', 'democrat']) {
     const entry = campaign && campaign.urge && campaign.urge[key];
     if (entry && entry.id && entry.role) urge[key] = entry;
   }
@@ -87,16 +87,18 @@ export function committeeLeaderFor(rep, index, data) {
 }
 
 /**
- * The House leader this representative is asked to urge in the posts for
- * everyone: { role, member } or null. This is what {{houseleader}} becomes.
+ * The leader this representative is asked to urge in the posts for everyone:
+ * { role, member } or null. This is what {{houseleader}} becomes.
  *
- *   a Republican on one of the committees   the Majority Leader
+ *   a Republican on one of the committees   that committee's Chair
+ *   a Democrat on one of the committees     that committee's Ranking Member
  *   any other Republican                    the Speaker
- *   a Democrat                              the Minority Leader
+ *   any other Democrat                      the Minority Leader
  *
  * "Republican" and "Democrat" mean the party a member sits with in Congress,
- * so an independent follows the party they caucus with. Who holds each role is
- * set under "urge" in data/campaign.json.
+ * so an independent follows the party they caucus with. The Speaker and the
+ * Minority Leader are set under "urge" in data/campaign.json, and each
+ * committee's Chair and Ranking Member are listed with the committee.
  *
  * Returns null when there is nobody to name: no representative, a
  * representative whose party is not on file, or a representative who is a
@@ -109,13 +111,13 @@ export function committeeLeaderFor(rep, index, data) {
  * the member's personal office account.
  */
 export function houseLeaderFor(rep, index, data) {
-  if (!rep || !index || !index.urge) return null;
+  if (!rep || !index) return null;
   if (index.leaders.has(rep.id)) return null;
+  // A committee member is asked to urge the leader of their own party on that committee.
+  if (index.committeeOf.has(rep.id)) return committeeLeaderFor(rep, index, data);
   const side = rep.caucus || index.partyOf.get(rep.id) || null;
-  let key = null;
-  if (side === 'R') key = index.committeeOf.has(rep.id) && index.urge.republicanOnCommittee ? 'republicanOnCommittee' : 'republican';
-  else if (side === 'D') key = 'democrat';
-  const entry = key && index.urge[key];
+  const key = side === 'R' ? 'republican' : side === 'D' ? 'democrat' : null;
+  const entry = key && index.urge && index.urge[key];
   if (!entry || entry.id === rep.id) return null;
   const member = findHouseMember(data, entry.id);
   if (!member) return null;

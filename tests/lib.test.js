@@ -267,16 +267,17 @@ test('the ask is worded for leaders or for every other member', () => {
   assert.ok(!usesLeader(naming), '{{houseleader}} is not the committee {{leader}}');
 });
 
-test('each representative is asked to urge the right House leader', () => {
-  const johnson = { id: 'SP', name: 'Mike Johnson', last: 'Johnson', title: 'Rep.', caucus: 'R', x: 'RepMikeJohnson', fb: 'RepMikeJohnson', ig: 'RepMikeJohnson' };
-  const scalise = { id: 'ML', name: 'Steve Scalise', last: 'Scalise', title: 'Rep.', caucus: 'R', x: 'SteveScalise', fb: 'RepSteveScalise', ig: 'stevescalise' };
-  const jeffries = { id: 'DL', name: 'Hakeem S. Jeffries', last: 'Jeffries', title: 'Rep.', caucus: 'D', x: 'RepJeffries', fb: 'RepHakeemJeffries', ig: 'repjeffries' };
-  const house = { states: { ZZ: { name: 'Zedland', sen: [], rep: { 1: johnson, 2: scalise, 3: jeffries } } } };
+test('each representative is asked to urge the right leader', () => {
+  const member = (id, name, last, caucus, x) => ({ id, name, last, title: 'Rep.', caucus, x, fb: x, ig: x.toLowerCase() });
+  const johnson = member('SP', 'Mike Johnson', 'Johnson', 'R', 'RepMikeJohnson');
+  const jeffries = member('DL', 'Hakeem S. Jeffries', 'Jeffries', 'D', 'RepJeffries');
+  const chair = member('CH', 'Jane Chair', 'Chair', 'R', 'RepChair');
+  const ranking = member('RM', 'Rae Ranking', 'Ranking', 'D', 'RepRanking');
+  const house = { states: { ZZ: { name: 'Zedland', sen: [], rep: { 1: johnson, 2: jeffries, 3: chair, 4: ranking } } } };
   const index = indexCampaign({
-    leaders: [{ id: 'SP' }, { id: 'ML' }, { id: 'DL' }, { id: 'CH' }],
+    leaders: [{ id: 'SP' }, { id: 'DL' }, { id: 'CH' }, { id: 'RM' }],
     urge: {
       republican: { id: 'SP', name: 'Mike Johnson', role: 'Speaker', x: 'SpeakerJohnson' },
-      republicanOnCommittee: { id: 'ML', name: 'Steve Scalise', role: 'Majority Leader' },
       democrat: { id: 'DL', name: 'Hakeem S. Jeffries', role: 'Minority Leader' },
     },
     committees: [{ name: 'Ways & Means', chair: { id: 'CH' }, rankingMember: { id: 'RM' }, members: [{ id: 'R-ON', party: 'R' }, { id: 'D-ON', party: 'D' }] }],
@@ -285,56 +286,63 @@ test('each representative is asked to urge the right House leader', () => {
     const leader = houseLeaderFor(rep, index, house);
     return leader ? `${leader.role} ${leader.member.name}` : null;
   };
+  // A Republican on a committee is asked to urge that committee's Chair.
+  assert.equal(urged({ id: 'R-ON', caucus: 'R' }), 'Chair Jane Chair');
+  // A Democrat on a committee is asked to urge that committee's Ranking Member.
+  assert.equal(urged({ id: 'D-ON', caucus: 'D' }), 'Ranking Member Rae Ranking');
   // A Republican who is not on a committee is asked to urge the Speaker.
   assert.equal(urged({ id: 'R-OFF', caucus: 'R' }), 'Speaker Mike Johnson');
-  // A Republican on a committee is asked to urge the Majority Leader.
-  assert.equal(urged({ id: 'R-ON', caucus: 'R' }), 'Majority Leader Steve Scalise');
-  // Every Democrat is asked to urge the Minority Leader, on a committee or not.
+  // A Democrat who is not on a committee is asked to urge the Minority Leader.
   assert.equal(urged({ id: 'D-OFF', caucus: 'D' }), 'Minority Leader Hakeem S. Jeffries');
-  assert.equal(urged({ id: 'D-ON', caucus: 'D' }), 'Minority Leader Hakeem S. Jeffries');
+  // The same leader the committee posts tag, so a committee member hears one name throughout.
+  for (const rep of [{ id: 'R-ON', caucus: 'R' }, { id: 'D-ON', caucus: 'D' }]) {
+    assert.deepEqual(houseLeaderFor(rep, index, house), committeeLeaderFor(rep, index, house));
+  }
   // A committee member's party in campaign.json is used when the member data does not say.
-  assert.equal(urged({ id: 'R-ON' }), 'Majority Leader Steve Scalise');
-  assert.equal(urged({ id: 'D-ON' }), 'Minority Leader Hakeem S. Jeffries');
+  assert.equal(urged({ id: 'R-ON' }), 'Chair Jane Chair');
+  assert.equal(urged({ id: 'D-ON' }), 'Ranking Member Rae Ranking');
   // Nobody to name: no representative, no party on file, or a leader themselves.
   assert.equal(urged(null), null);
   assert.equal(urged({ id: 'UNKNOWN' }), null);
-  for (const id of ['SP', 'ML', 'DL', 'CH']) assert.equal(urged({ id, caucus: id === 'DL' ? 'D' : 'R' }), null, id);
+  for (const id of ['SP', 'DL', 'CH', 'RM']) assert.equal(urged({ id, caucus: 'R' }), null, id);
 
   // The leader wears the role as a title, and the Speaker's own X account is
   // used in place of his office account. Other platforms keep the account on file.
   const speaker = houseLeaderFor({ id: 'R-OFF', caucus: 'R' }, index, house);
   assert.equal(speaker.member.title, 'Speaker');
   assert.equal(speaker.member.x, 'SpeakerJohnson');
-  assert.equal(speaker.member.ig, 'RepMikeJohnson');
+  assert.equal(speaker.member.ig, 'repmikejohnson');
   assert.equal(johnson.x, 'RepMikeJohnson', 'the member data itself is not changed');
 
-  // Without the urge list in campaign.json nobody is named.
-  assert.equal(houseLeaderFor({ id: 'R-OFF', caucus: 'R' }, indexCampaign({ leaders: [], committees: [] }), house), null);
-  // With no Majority Leader listed, a committee Republican falls back to the Speaker.
-  const speakerOnly = indexCampaign({ leaders: [], urge: { republican: { id: 'SP', role: 'Speaker' } }, committees: [{ name: 'W', members: [{ id: 'R-ON', party: 'R' }] }] });
-  assert.equal(houseLeaderFor({ id: 'R-ON', caucus: 'R' }, speakerOnly, house).role, 'Speaker');
+  // Without the urge list in campaign.json, only committee members have somebody to urge.
+  const noUrge = indexCampaign({ leaders: [], committees: [{ name: 'W', chair: { id: 'CH' }, rankingMember: { id: 'RM' }, members: [{ id: 'R-ON', party: 'R' }] }] });
+  assert.equal(houseLeaderFor({ id: 'R-OFF', caucus: 'R' }, noUrge, house), null);
+  assert.equal(houseLeaderFor({ id: 'R-ON', caucus: 'R' }, noUrge, house).role, 'Chair');
 });
 
 test('the House leader is tagged, and named as fully as the post has room for', () => {
   const member = { id: 'M1', name: 'Cy Three', last: 'Three', title: 'Rep.', x: 'RepThree', ig: 'repthree' };
   const speaker = { role: 'Speaker', member: { id: 'SP', name: 'Mike Johnson', last: 'Johnson', title: 'Speaker', x: 'SpeakerJohnson', ig: 'RepMikeJohnson' } };
-  const majority = { role: 'Majority Leader', member: { id: 'ML', name: 'Steve Scalise', last: 'Scalise', title: 'Majority Leader', x: 'SteveScalise', ig: 'stevescalise' } };
+  const majority = { role: 'Chair', member: { id: 'CH', name: 'Brett Guthrie', last: 'Guthrie', title: 'Chair', x: 'RepGuthrie', ig: 'repguthrie' } };
+  const ranking = { role: 'Ranking Member', member: { id: 'RM', name: 'Richard E. Neal', last: 'Neal', title: 'Ranking Member', x: 'RepRichardNeal', ig: null } };
   const minority = { role: 'Minority Leader', member: { id: 'DL', name: 'Hakeem S. Jeffries', last: 'Jeffries', title: 'Minority Leader', x: 'RepJeffries', ig: null } };
   const post = { id: 'p', text: '{{members}}, please urge {{houseleader}} to include the #ASAPAct in the year-end package.' };
   const on = (platform, houseLeader, p = post, members = [member]) => renderPost(p, members, platform, { houseLeader }).text;
 
   // X and Instagram tag the leader. The role is written before the tag unless the account name already says it.
   assert.equal(on('x', speaker), '@RepThree, please urge @SpeakerJohnson to include the #ASAPAct in the year-end package.');
-  assert.equal(on('x', majority), '@RepThree, please urge Majority Leader @SteveScalise to include the #ASAPAct in the year-end package.');
+  assert.equal(on('x', majority), '@RepThree, please urge Chair @RepGuthrie to include the #ASAPAct in the year-end package.');
+  assert.equal(on('x', ranking), '@RepThree, please urge Ranking Member @RepRichardNeal to include the #ASAPAct in the year-end package.');
   assert.equal(on('x', minority), '@RepThree, please urge Minority Leader @RepJeffries to include the #ASAPAct in the year-end package.');
   assert.equal(on('instagram', speaker), '@repthree, please urge Speaker @RepMikeJohnson to include the #ASAPAct in the year-end package.');
   // Where the advocate tags by hand, and where no account is on file, the name is written out with the role.
   assert.equal(on('facebook', speaker), 'Rep. Cy Three, please urge Speaker Mike Johnson to include the #ASAPAct in the year-end package.');
-  assert.equal(on('linkedin', majority), 'Rep. Cy Three, please urge Majority Leader Steve Scalise to include the #ASAPAct in the year-end package.');
+  assert.equal(on('linkedin', majority), 'Rep. Cy Three, please urge Chair Brett Guthrie to include the #ASAPAct in the year-end package.');
+  assert.equal(on('instagram', ranking), '@repthree, please urge Ranking Member Richard E. Neal to include the #ASAPAct in the year-end package.');
   assert.equal(on('instagram', minority), '@repthree, please urge Minority Leader Hakeem S. Jeffries to include the #ASAPAct in the year-end package.');
   // The leader is a tag like any other, so the page can list them among the people to tag.
   const tagged = renderPost(post, [member], 'x', { houseLeader: majority }).segments.filter((s) => s.member).map((s) => s.member.id);
-  assert.deepEqual(tagged, ['M1', 'ML']);
+  assert.deepEqual(tagged, ['M1', 'CH']);
 
   // Nobody to name: "leadership" once members are known, a placeholder before that.
   assert.equal(on('x', null), '@RepThree, please urge leadership to include the #ASAPAct in the year-end package.');
@@ -345,18 +353,23 @@ test('the House leader is tagged, and named as fully as the post has room for', 
   const filler = (n) => 'x'.repeat(n);
   const long = (n) => ({ id: 'l', text: `${filler(n)} {{members}}, urge {{houseleader}} to include it.` });
   const base = xLength(on('x', null, long(0))); // the length with "leadership" and no filler
-  const roomy = on('x', majority, long(280 - base - 19));
-  assert.ok(roomy.includes('urge Majority Leader @SteveScalise to') && xLength(roomy) === 280);
-  const tight = on('x', majority, long(280 - base - 18));
-  assert.ok(tight.includes('urge @SteveScalise to') && xLength(tight) <= 280, 'the role is dropped when it does not fit');
+  const roomy = on('x', minority, long(280 - base - 18));
+  assert.ok(roomy.includes('urge Minority Leader @RepJeffries to') && xLength(roomy) === 280);
+  const tight = on('x', minority, long(280 - base - 17));
+  assert.ok(tight.includes('urge @RepJeffries to') && xLength(tight) <= 280, 'the role is dropped when it does not fit');
   // ...and one too long even for the tag goes back to "leadership", so it is never longer than before.
-  const tighter = on('x', majority, long(280 - base - 2));
+  const tighter = on('x', minority, long(280 - base - 1));
   assert.ok(tighter.includes('urge leadership to') && xLength(tighter) <= 280);
-  assert.equal(renderPost(long(280 - base - 2), [member], 'x', { houseLeader: majority }).segments.filter((s) => s.member).length, 1);
+  assert.equal(renderPost(long(280 - base - 1), [member], 'x', { houseLeader: minority }).segments.filter((s) => s.member).length, 1);
   // On Bluesky, where the name is written out, the short form is "Leader Jeffries".
   const skyBase = blueskyLength(on('bluesky', null, long(0)));
   const sky = on('bluesky', minority, long(BLUESKY_LIMIT - skyBase - 10));
   assert.ok(sky.includes('urge Leader Jeffries to') && blueskyLength(sky) <= BLUESKY_LIMIT);
+  // A Ranking Member keeps the whole role, since "Member Neal" would not read right.
+  const skyRanking = on('bluesky', ranking, long(BLUESKY_LIMIT - skyBase - 10));
+  assert.ok(skyRanking.includes('urge Ranking Member Neal to') && blueskyLength(skyRanking) <= BLUESKY_LIMIT);
+  const skyChair = on('bluesky', majority, long(BLUESKY_LIMIT - skyBase - 5));
+  assert.ok(skyChair.includes('urge Chair Guthrie to') && blueskyLength(skyChair) <= BLUESKY_LIMIT);
   // Platforms with no limit always get the full name.
   assert.ok(on('facebook', minority, long(400)).includes('urge Minority Leader Hakeem S. Jeffries to'));
 
@@ -507,8 +520,8 @@ test('the shipped data files are consistent', async () => {
   assert.ok(index.cosponsors.size > 200);
 
   // Who each kind of representative is asked to urge.
-  assert.deepEqual(Object.keys(campaign.urge), ['republican', 'republicanOnCommittee', 'democrat']);
-  assert.deepEqual(Object.values(campaign.urge).map((u) => u.role), ['Speaker', 'Majority Leader', 'Minority Leader']);
+  assert.deepEqual(Object.keys(campaign.urge), ['republican', 'democrat']);
+  assert.deepEqual(Object.values(campaign.urge).map((u) => u.role), ['Speaker', 'Minority Leader']);
   // The accounts the posts tag for the Speaker and the Minority Leader are
   // written down here, so a rebuild of the member data cannot change them.
   // The Speaker's are his Speaker accounts, not his office accounts as a member.
@@ -523,37 +536,49 @@ test('the shipped data files are consistent', async () => {
   const byId = new Map(reps.map((r) => [r.id, r]));
   for (const cm of campaign.committees.flatMap((c) => c.members)) assert.equal(byId.get(cm.id).caucus, cm.party, `${cm.name} matches campaign.json`);
   // Every member who is not a leader is asked to urge one of the three, and no leader is asked to urge anybody.
-  const asked = { Speaker: 0, 'Majority Leader': 0, 'Minority Leader': 0 };
+  const asked = { Speaker: 0, 'Minority Leader': 0, Chair: 0, 'Ranking Member': 0 };
   for (const r of reps) {
     const leader = houseLeaderFor(r, index, members);
     assert.equal(Boolean(leader), !index.leaders.has(r.id), r.name);
     if (!leader) continue;
     asked[leader.role] += 1;
-    const expected = r.caucus === 'D' ? 'Minority Leader' : index.committeeOf.has(r.id) ? 'Majority Leader' : 'Speaker';
+    const onCommittee = index.committeeOf.has(r.id);
+    const expected = r.caucus === 'D' ? (onCommittee ? 'Ranking Member' : 'Minority Leader') : (onCommittee ? 'Chair' : 'Speaker');
     assert.equal(leader.role, expected, r.name);
+    // A committee member is pointed at the leader of their own committee.
+    if (onCommittee) {
+      const committee = campaign.committees.find((c) => c.name === index.committeeOf.get(r.id));
+      assert.equal(leader.member.id, (r.caucus === 'D' ? committee.rankingMember : committee.chair).id, r.name);
+    }
   }
-  assert.ok(asked.Speaker > 100 && asked['Majority Leader'] > 40 && asked['Minority Leader'] > 150);
+  assert.ok(asked.Speaker > 100 && asked['Minority Leader'] > 100 && asked.Chair > 40 && asked['Ranking Member'] > 30);
+  // Nobody is asked to urge the Majority Leader, and he is not on the leaders list.
+  assert.ok(!/S001176/.test(JSON.stringify([campaign.urge, campaign.leaders])));
 
   // Every post, for every House member who sees it: wherever the post names a
-  // House leader, X and Instagram tag that leader's proper account, and
-  // Facebook's directions point at their proper Page.
+  // leader, X tags that leader's proper account, and so does Instagram when an
+  // Instagram account is on file for them. Facebook's directions point at the
+  // proper Page for the Speaker and the Minority Leader.
   const proper = {
     Speaker: { x: '@SpeakerJohnson', instagram: '@speakermjohnson', fb: 'SpeakerJohnson' },
     'Minority Leader': { x: '@RepJeffries', instagram: '@repjeffries', fb: 'RepJeffries' },
-    'Majority Leader': { x: '@SteveScalise', instagram: '@stevescalise', fb: 'RepSteveScalise' },
   };
   let tagsChecked = 0;
   for (const r of reps) {
     const leader = houseLeaderFor(r, index, members);
     if (!leader) continue;
-    assert.equal(leader.member.fb, proper[leader.role].fb, `${leader.role} Facebook Page`);
+    // A Chair or Ranking Member is tagged with the accounts in the member data.
+    const want = proper[leader.role] || { x: `@${leader.member.x}`, instagram: leader.member.ig ? `@${leader.member.ig}` : leader.member.name, fb: leader.member.fb };
+    assert.ok(leader.member.x, `${leader.role} ${leader.member.name} has an X account on file`);
+    assert.equal(leader.member.fb, want.fb, `${leader.role} Facebook Page`);
     for (const p of posts) {
       if (!qualifies(p, r, index)) continue;
       const tailored = tailorPost(p, r, index);
       if (!usesHouseLeader(tailored)) continue;
       for (const platform of ['x', 'instagram']) {
         const text = renderPost(tailored, [r], platform, { houseLeader: leader }).text;
-        assert.ok(text.includes(proper[leader.role][platform]), `${p.id} for ${r.name} on ${platform} tags ${proper[leader.role][platform]}`);
+        assert.ok(text.includes(want[platform]), `${p.id} for ${r.name} on ${platform} tags ${want[platform]}`);
+        assert.ok(!/Scalise/i.test(text) || r.id === 'S001176', `${p.id} for ${r.name} does not name the Majority Leader`);
         if (platform === 'x') assert.ok(xLength(text) <= 280, `${p.id} for ${r.name} is ${xLength(text)} characters on X`);
         tagsChecked += 1;
       }
