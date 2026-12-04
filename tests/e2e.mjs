@@ -392,6 +392,46 @@ try {
     }
   });
 
+  await step('California\'s 34th District posts to Sen. Schiff, and its representative is nowhere on the page', async () => {
+    const clean = async (p, selector) => (await p.textContent(selector)).replace(/\s+/g, ' ').trim();
+    const nowhere = async (p, where) => assert.doesNotMatch(await p.evaluate(() => document.body.innerText), /Gomez/i, where);
+
+    // 90033 lies wholly in the district.
+    const p = await (await browser.newContext()).newPage();
+    await p.goto(`${BASE}/?zip=90033`);
+    await p.waitForSelector('.members');
+    assert.match(await clean(p, '#zip-hero'), /Your senator.*Sen\. Adam B\. Schiff.*U\.S\. Senate, California.*Tagged in every post/);
+    assert.equal(await p.locator('#zip-hero .member').count(), 1);
+    assert.doesNotMatch(await clean(p, '#zip-hero'), /vacant|Padilla/);
+    // Only the posts for everyone, each asking the senator to urge leadership.
+    assert.equal(await p.locator('.post-card').count(), 14);
+    assert.match(await clean(p, '[data-open="asap-gap"] .post-card__text'), /@SenAdamSchiff, please urge leadership to include the #ASAPAct in the year-end package/);
+    assert.match(await clean(p, '[data-open="asap-gap"] .post-card__badges'), /Tags your senator$/);
+    await nowhere(p, 'the library');
+    await p.click('[data-open-btn="asap-gap"]');
+    await p.waitForSelector('.steps');
+    assert.match(await clean(p, '.tagging'), /^Tagging in this post ?Sen\. Adam B\. Schiff ?@SenAdamSchiff$/);
+    for (const platform of ['facebook', 'linkedin', 'instagram', 'bluesky']) {
+      await p.click(`[data-platform="${platform}"]`);
+      assert.match(await clean(p, '.preview__text'), /(Sen\. Adam B\. Schiff|@SenAdamSchiff), please urge leadership to include/, platform);
+      await nowhere(p, platform);
+    }
+    await p.context().close();
+
+    // 90004 is split between the 30th and the 34th, so the advocate is asked which.
+    const split = await (await browser.newContext()).newPage();
+    await split.goto(BASE);
+    await split.waitForSelector('.post-card');
+    await split.locator('#hero-zip').pressSequentially('90004');
+    await split.waitForSelector('.zip__option');
+    assert.match(await clean(split, '#zip-hero'), /Sen\. Adam B\. Schiff California, District 34/);
+    await nowhere(split, 'the list of districts');
+    await split.locator('.zip__option', { hasText: 'District 34' }).click();
+    await split.waitForSelector('.members');
+    assert.match(await clean(split, '#zip-hero'), /Your senator.*Sen\. Adam B\. Schiff/);
+    await split.context().close();
+  });
+
   await step('committee posts lead the library and the rest are shuffled on each visit', async () => {
     const order = async (zip) => {
       const p = await (await browser.newContext()).newPage();

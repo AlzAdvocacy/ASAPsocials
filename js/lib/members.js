@@ -7,18 +7,27 @@ export function parseDistricts(value) {
   return value.split('|').map((key) => ({ state: key.slice(0, 2), district: key.slice(2) }));
 }
 
-/** The delegation for one district: two senators (none for DC and territories) and one House member. */
+/**
+ * The delegation for one district: two senators (none for DC and territories) and one House member.
+ *
+ * standIn is set for a district whose advocates post to one of their senators
+ * in place of their representative (see "redirects" in data/campaign.json).
+ * In that district rep is null, the posts tag the stand-in alone, and the seat
+ * is not reported as vacant.
+ */
 export function delegationFor(data, state, district) {
   const st = data.states[state];
   if (!st) return null;
   const rep = st.rep[String(district)] || null;
+  const standIn = (data.standIns && data.standIns[`${state}${district}`]) || null;
   return {
     state,
     stateName: st.name,
     district: String(district),
     senators: st.sen,
     rep,
-    vacant: !rep,
+    vacant: !rep && !standIn,
+    standIn,
   };
 }
 
@@ -38,6 +47,8 @@ export function districtLabel(data, state, district) {
  */
 export function targetMembers(delegation, targets = 'all') {
   if (!delegation) return [];
+  // A district that posts to a senator in place of its representative tags that senator alone.
+  if (delegation.standIn) return [delegation.standIn];
   const senators = delegation.senators || [];
   const rep = delegation.rep ? [delegation.rep] : [];
   let chosen;

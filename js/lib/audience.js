@@ -82,6 +82,36 @@ export function repFacts(rep, index) {
   };
 }
 
+/**
+ * Apply the "redirects" in data/campaign.json: districts whose advocates post
+ * to one of their senators in place of their representative.
+ *
+ * Returns a copy of the member data in which each redirected representative is
+ * taken out of their seat, so nothing on the page can show or tag them, with
+ * standIns added: a map of district ("CA34") to the senator who takes the
+ * posts. The data passed in is not changed.
+ *
+ * A redirect only applies while the representative it names still holds the
+ * seat and the senator it names still serves that state. When either changes,
+ * the district goes back to working like any other.
+ */
+export function applyRedirects(data, campaign) {
+  const redirects = (campaign && campaign.redirects) || [];
+  if (!data || !data.states || !redirects.length) return data;
+  const states = { ...data.states };
+  const standIns = { ...(data.standIns || {}) };
+  for (const redirect of redirects) {
+    const st = states[redirect.state];
+    const district = String(redirect.district);
+    const rep = st && st.rep ? st.rep[district] : null;
+    const senator = st ? (st.sen || []).find((s) => s.id === (redirect.postTo && redirect.postTo.id)) : null;
+    if (!rep || !redirect.representative || rep.id !== redirect.representative.id || !senator) continue;
+    states[redirect.state] = { ...st, rep: { ...st.rep, [district]: null } };
+    standIns[`${redirect.state}${district}`] = senator;
+  }
+  return { ...data, states, standIns };
+}
+
 /** Find a current House member in data/members.json by id. */
 export function findHouseMember(data, id) {
   for (const st of Object.values((data && data.states) || {})) {

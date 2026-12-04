@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
-import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor, senateAsksFor, senateWording, senatePostFor, arrangePosts } from './lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor, senateAsksFor, senateWording, senatePostFor, applyRedirects, arrangePosts } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
 import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
 import { loadCounts, recordShare, alreadyShared, sharedPlatforms, counterMode } from './counter.js';
@@ -172,7 +172,8 @@ function zipWidgetHtml(prefix, { heading = 'h2', inModal = false } = {}) {
     const senators = new Set(d.senators.map((m) => m.id));
     const rows = taggedMembers().map((m) =>
       memberRow(m, senators.has(m.id) ? `U.S. Senate, ${d.stateName}` : `U.S. House, ${districtLabel(state.data, d.state, d.district)}`));
-    const title = kind === 'house' && d.rep ? 'Your representative' : kind === 'senate' && d.senators.length ? 'Your senators' : 'Your members of Congress';
+    const title = d.standIn ? 'Your senator'
+      : kind === 'house' && d.rep ? 'Your representative' : kind === 'senate' && d.senators.length ? 'Your senators' : 'Your members of Congress';
     return `
       <${H} class="zip__title">${title}</${H}>
       <ul class="members">${rows.join('')}</ul>
@@ -185,8 +186,9 @@ function zipWidgetHtml(prefix, { heading = 'h2', inModal = false } = {}) {
   if (z.status === 'choose') {
     const options = z.options.map((o) => {
       const rep = state.data.states[o.state].rep[o.district];
+      const standIn = state.data.standIns && state.data.standIns[`${o.state}${o.district}`];
       return `<button type="button" class="zip__option" data-zip-option="${esc(o.state)}:${esc(o.district)}">
-        <strong>${rep ? esc(fullTitle(rep)) : 'Seat currently vacant'}</strong>
+        <strong>${standIn ? esc(fullTitle(standIn)) : rep ? esc(fullTitle(rep)) : 'Seat currently vacant'}</strong>
         <span>${esc(districtLabel(state.data, o.state, o.district))}</span>
       </button>`;
     });
@@ -491,6 +493,7 @@ function membersForPost(post) {
 }
 
 function targetLabel(post) {
+  if (state.delegation && state.delegation.standIn) return 'Tags your senator';
   if (post.targets === 'senate') return 'Tags your senators';
   if (post.targets === 'house') return 'Tags your representative';
   return 'Tags all your members';
@@ -1109,7 +1112,9 @@ async function init() {
       fetch('data/campaign.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     postsFile = posts;
-    state.data = members;
+    // Districts that post to a senator in place of their representative are set up here,
+    // so the representative is never shown or tagged anywhere on the page.
+    state.data = applyRedirects(members, campaign);
     state.campaign = campaign ? indexCampaign(campaign) : null;
   } catch {
     $('library-status').textContent = 'We could not load the posts. Please check your connection and reload the page.';

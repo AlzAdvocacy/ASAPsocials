@@ -7,7 +7,7 @@ import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../
 import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, HOUSE_LEADER_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
-import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader, houseLeaderFor, usesHouseLeader, prioritySenatorsFor, senateAsksFor, senateWording, directAsk, urgeAsk, senatePostFor } from '../js/lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader, houseLeaderFor, usesHouseLeader, prioritySenatorsFor, senateAsksFor, senateWording, directAsk, urgeAsk, senatePostFor, applyRedirects, findHouseMember } from '../js/lib/audience.js';
 
 const sen1 = { id: 'A1', name: 'Ada One', last: 'One', title: 'Sen.', x: 'SenOne', fb: 'SenatorOne', ig: 'sen.one', li: null };
 const sen2 = { id: 'B2', name: 'Bo Two', last: 'Two', title: 'Sen.', x: null, fb: null, ig: null, li: null };
@@ -318,6 +318,62 @@ test('each representative is asked to urge the right leader', () => {
   const noUrge = indexCampaign({ leaders: [], committees: [{ name: 'W', chair: { id: 'CH' }, rankingMember: { id: 'RM' }, members: [{ id: 'R-ON', party: 'R' }] }] });
   assert.equal(houseLeaderFor({ id: 'R-OFF', caucus: 'R' }, noUrge, house), null);
   assert.equal(houseLeaderFor({ id: 'R-ON', caucus: 'R' }, noUrge, house).role, 'Chair');
+});
+
+test('a district can post to one of its senators in place of its representative', () => {
+  const rep = { id: 'REP', name: 'Out Ofit', last: 'Ofit', title: 'Rep.', caucus: 'D', x: 'RepOfit' };
+  const other = { id: 'OTH', name: 'Still Here', last: 'Here', title: 'Rep.', caucus: 'D', x: 'RepHere' };
+  const senior = { id: 'S1', name: 'Senior One', last: 'One', title: 'Sen.', x: 'SenOne' };
+  const junior = { id: 'S2', name: 'Junior Two', last: 'Two', title: 'Sen.', x: 'SenTwo' };
+  const raw = { generated: '2026-12-01', states: { ZZ: { name: 'Zedland', sen: [senior, junior], rep: { 1: other, 2: rep } } } };
+  const campaign = {
+    redirects: [{ state: 'ZZ', district: '2', representative: { id: 'REP', name: 'Out Ofit' }, postTo: { id: 'S2', name: 'Junior Two' } }],
+    committees: [{ name: 'Ways & Means', chair: { id: 'CH' }, rankingMember: { id: 'RM' }, members: [{ id: 'REP', party: 'D' }] }],
+    cosponsors: [{ id: 'REP' }],
+  };
+  const redirected = applyRedirects(raw, campaign);
+  const index = indexCampaign(campaign);
+
+  // The representative is out of the seat, so nothing can show or tag them. The data passed in is untouched.
+  assert.equal(redirected.states.ZZ.rep['2'], null);
+  assert.equal(findHouseMember(redirected, 'REP'), null);
+  assert.ok(!JSON.stringify(redirected).includes('Ofit'));
+  assert.equal(raw.states.ZZ.rep['2'], rep);
+  assert.equal(redirected.generated, '2026-12-01');
+  assert.deepEqual(Object.keys(redirected.states.ZZ.rep), ['1', '2'], 'the district is still there to be chosen');
+
+  // That district's posts tag the stand-in alone, whatever a post is set to tag.
+  const there = delegationFor(redirected, 'ZZ', '2');
+  assert.equal(there.rep, null);
+  assert.equal(there.standIn, junior);
+  assert.equal(there.vacant, false, 'the seat is not reported as vacant');
+  for (const targets of ['house', 'senate', 'all', undefined]) assert.deepEqual(targetMembers(there, targets), [junior]);
+  // The post asks the senator to urge leadership, and names nobody else.
+  const post = { id: 'p', targets: 'house', text: '{{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct.' };
+  const worded = tailorPost(post, there.rep, index);
+  assert.equal(houseLeaderFor(there.rep, index, redirected), null);
+  assert.equal(renderPost(worded, targetMembers(there, post.targets), 'x', { houseLeader: null }).text, '@SenTwo, please urge leadership to include the #ASAPAct.');
+  assert.equal(renderPost(worded, targetMembers(there, post.targets), 'facebook').text, 'Sen. Junior Two, please urge leadership to include the #ASAPAct.');
+  // The posts written for some House members are not shown there.
+  assert.equal(qualifies({ audience: { committee: true } }, there.rep, index), false);
+  assert.equal(qualifies({ audience: { cosponsor: true } }, there.rep, index), false);
+
+  // The district next door is untouched.
+  const next = delegationFor(redirected, 'ZZ', '1');
+  assert.equal(next.rep, other);
+  assert.equal(next.standIn, null);
+  assert.deepEqual(targetMembers(next, 'house'), [other]);
+
+  // A redirect stops applying when the seat changes hands or the senator is gone.
+  const newRep = { ...raw, states: { ZZ: { ...raw.states.ZZ, rep: { 1: other, 2: { ...rep, id: 'NEW', name: 'New Member' } } } } };
+  assert.equal(delegationFor(applyRedirects(newRep, campaign), 'ZZ', '2').standIn, null);
+  assert.equal(delegationFor(applyRedirects(newRep, campaign), 'ZZ', '2').rep.id, 'NEW');
+  const noSenator = { ...raw, states: { ZZ: { ...raw.states.ZZ, sen: [senior] } } };
+  assert.equal(delegationFor(applyRedirects(noSenator, campaign), 'ZZ', '2').rep, rep);
+  // With no redirects the data comes back as it was.
+  assert.equal(applyRedirects(raw, {}), raw);
+  assert.equal(applyRedirects(raw, null), raw);
+  assert.equal(delegationFor(raw, 'ZZ', '2').standIn, null);
 });
 
 test('advocates are offered a post for each of their priority senators', () => {
@@ -728,6 +784,36 @@ test('the shipped data files are consistent', async () => {
   const { CONFIG: settings } = await import('../js/config.js');
   assert.ok(['on', 'preview', 'off'].includes(settings.senateOffer), settings.senateOffer);
   assert.ok(senatePosts > 300);
+
+  // Districts that post to a senator in place of their representative: each
+  // names a sitting representative and a sitting senator of the same state,
+  // and once applied the representative is nowhere in the data the page uses.
+  assert.ok(Array.isArray(campaign.redirects));
+  const redirected = applyRedirects(members, campaign);
+  for (const r of campaign.redirects) {
+    const seat = members.states[r.state].rep[r.district];
+    assert.equal(seat && seat.id, r.representative.id, `${r.representative.name} holds ${r.state}-${r.district}`);
+    assert.ok(members.states[r.state].sen.some((s) => s.id === r.postTo.id), `${r.postTo.name} is a senator for ${r.state}`);
+    assert.equal(findHouseMember(redirected, r.representative.id), null, `${r.representative.name} is not on the page`);
+    const there = delegationFor(redirected, r.state, r.district);
+    assert.equal(there.standIn.id, r.postTo.id);
+    for (const p of posts) {
+      if (!qualifies(p, there.rep, index)) continue;
+      assert.ok(!p.audience, `${p.id} is a post for everyone`);
+      for (const platform of ['x', 'instagram', 'facebook', 'bluesky']) {
+        const text = renderPost(tailorPost(p, there.rep, index), targetMembers(there, p.targets), platform, { houseLeader: null }).text;
+        assert.ok(!text.includes(seat.last) && !text.includes(seat.x), `${p.id} on ${platform} does not name ${seat.name}`);
+        assert.ok(/urge leadership/i.test(text), `${p.id} on ${platform} asks the senator to urge leadership`);
+        assert.ok(!/\{\{|Speaker|Jeffries|Neal|Guthrie|Pallone/.test(text), `${p.id} on ${platform} names nobody else`);
+        if (platform === 'x') {
+          assert.ok(text.includes(`@${there.standIn.x}`), `${p.id} tags ${there.standIn.name} on X`);
+          assert.ok(xLength(text) <= 280, `${p.id} is ${xLength(text)} characters on X`);
+        }
+        if (platform === 'bluesky') assert.ok(blueskyLength(text) <= BLUESKY_LIMIT, `${p.id} fits Bluesky`);
+      }
+    }
+  }
+  assert.deepEqual(campaign.redirects.map((r) => `${r.state}-${r.district} ${r.representative.name} -> ${r.postTo.name}`), ['CA-34 Jimmy Gomez -> Adam B. Schiff']);
 
   // The Instagram account speakerjohnson belongs to somebody else.
   assert.ok(!/"ig":\s*"speakerjohnson"/i.test(JSON.stringify(campaign)));
