@@ -28,5 +28,5 @@ export const CONFIG = {
   //   'preview'  it shows only when the page address carries ?senate=preview,
   //              so staff can try it on the live page while advocates see no change
   //   'off'      nobody is offered it
-  senateOffer: 'preview',
+  senateOffer: 'on',
 };

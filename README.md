@@ -252,10 +252,10 @@ one optional button at the end.
 | The Chair or the Ranking Member | include it, asked directly: "@MikeCrapo, please include" |
 | Not on Senate Finance | nothing. That senator is never offered |
 
-- **It is in preview.** `senateOffer` in `js/config.js` is set to `'preview'`,
-  so the offer shows only when the page address carries `?senate=preview`.
-  Advocates on the ordinary link see no change. Set it to `'on'` to offer it to
-  everyone, or `'off'` to remove it.
+- **It is on for everyone.** `senateOffer` in `js/config.js` is set to
+  `'on'`. Set it to `'preview'` to show the offer only when the page address
+  carries `?senate=preview`, which is how staff reviewed it before launch, or
+  to `'off'` to remove it.
 - **The roster** is `senateCommittee` in `data/campaign.json`: the Chair, the
   Ranking Member and 25 members, each with their party. It covers 26 states.
   It was read on December 4, 2026 from the public
