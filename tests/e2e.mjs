@@ -305,16 +305,9 @@ try {
     assert.match((await preview('62701', 'facebook')).how, /Minority Leader Hakeem S\. Jeffries: pick the Page at facebook\.com\/RepJeffries/);
   });
 
-  await step('after posting, an advocate with a priority senator is offered the same post for them', async () => {
-    // The shipped list may be empty, so this visit is given a list of its own.
-    const { readFile } = await import('node:fs/promises');
-    const withPriority = async (ids, zip, post = 'asap-gap') => {
+  await step('after posting, an advocate is offered the same post for their Senate Finance senator', async () => {
+    const visit = async (zip, post = 'asap-gap') => {
       const p = await (await browser.newContext()).newPage();
-      await p.route('**/data/campaign.json', async (route) => {
-        const campaign = JSON.parse(await readFile(path.join(ROOT, 'data', 'campaign.json'), 'utf8'));
-        campaign.prioritySenators = ids.map((id) => ({ id }));
-        await route.fulfill({ contentType: 'application/json', body: JSON.stringify(campaign) });
-      });
       await p.goto(`${BASE}/?zip=${zip}#post=${post}`);
       await p.waitForSelector('.steps');
       return p;
@@ -327,45 +320,61 @@ try {
     };
     const clean = async (p, selector) => (await p.textContent(selector)).replace(/\s+/g, ' ').trim();
 
-    // Sen. Durbin of Illinois is on the list and Sen. Duckworth is not.
-    const p = await withPriority(['D000563'], '62701');
+    // Montana: Sen. Daines is a Republican on Finance, Sen. Sheehy is not on it.
+    const p = await visit('59001');
     assert.equal(await p.locator('[data-senators]').count(), 0, 'nothing about senators until the post to the House is shared');
     await share(p);
-    assert.match(await clean(p, '.cheer__senate'), /Now your senator Sen\. Richard J\. Durbin has a say in the year-end package too\. Send them this same post\. Post to my senator/);
-    assert.doesNotMatch(await clean(p, '.cheer__senate'), /Duckworth/);
+    assert.match(await clean(p, '.cheer__senate'), /Now your senator Sen\. Steve Daines sits on the Senate Finance Committee, a key committee for the ASAP Act\. Send them this same post\. Post to Sen\. Steve Daines/);
+    assert.doesNotMatch(await clean(p, '.cheer__senate'), /Sheehy/);
     await p.click('[data-senators]');
     await p.waitForSelector('#senate-note');
     assert.equal(await clean(p, '#modal-category'), 'For your senator');
-    assert.match(await clean(p, '.preview__text'), /Only Congress can fix that\. @SenatorDurbin, please include the #ASAPAct in the year-end package\.$/);
-    assert.doesNotMatch(await clean(p, '.preview__text'), /Jeffries|RepNikkiB|urge/);
-    assert.match(await clean(p, '.tagging'), /Sen\. Richard J\. Durbin.*@SenatorDurbin/);
-    assert.doesNotMatch(await clean(p, '.tagging'), /Budzinski|Jeffries/);
+    assert.match(await clean(p, '.preview__text'), /Only Congress can fix that\. @SteveDaines, please urge Chair @MikeCrapo to include the #ASAPAct in the year-end package\.$/);
+    assert.doesNotMatch(await clean(p, '.preview__text'), /Speaker|Sheehy|leadership/);
+    assert.match(await clean(p, '.tagging'), /Sen\. Steve Daines.*@SteveDaines.*Chair Mike Crapo.*@MikeCrapo/);
+    assert.match(await clean(p, '#senate-note'), /This version of the post tags Sen\. Steve Daines and Chair Mike Crapo\./);
     assert.ok(await p.locator('[data-action="confirm"]').isDisabled(), 'it has not been posted yet');
     await share(p);
-    assert.match(await clean(p, '#cheer'), /Your post to Sen\. Richard J\. Durbin is on its way/);
+    assert.match(await clean(p, '#cheer'), /Your post to Sen\. Steve Daines is on its way/);
     assert.equal(await p.locator('[data-senators]').count(), 0, 'the offer is not made twice');
     assert.equal(await p.locator('#cheer .count-chip').count(), 0);
     await p.context().close();
 
-    // Both senators on the list: one post tags them both.
-    const both = await withPriority(['D000563', 'D000622'], '62701');
-    await share(both);
-    assert.match(await clean(both, '.cheer__senate'), /Now your senators Sen\. Richard J\. Durbin and Sen\. Tammy Duckworth have a say.*Post to my senators/);
-    await both.click('[data-senators]');
-    assert.match(await clean(both, '.preview__text'), /@SenatorDurbin @SenDuckworth, please include the #ASAPAct/);
-    await both.context().close();
+    // Massachusetts: a Democrat on Finance is asked to urge the Ranking Member, and a House
+    // committee post hands over to the post for everyone on the same subject.
+    const ma = await visit('01430', 'asap-committee-gap');
+    await share(ma);
+    await ma.click('[data-senators]');
+    assert.equal(await clean(ma, '#modal-title'), 'Lead with the gap');
+    assert.match(await clean(ma, '.preview__text'), /@SenWarren, please urge Ranking Member @RonWyden to include the #ASAPAct/);
+    await ma.context().close();
 
-    // A committee post hands over to the post for everyone on the same subject.
-    const committee = await withPriority(['B001288'], '07023', 'asap-committee-gap');
-    await share(committee);
-    await committee.click('[data-senators]');
-    assert.equal(await clean(committee, '#modal-title'), 'Lead with the gap');
-    assert.match(await clean(committee, '.preview__text'), /@SenBooker, please include the #ASAPAct/);
-    await committee.context().close();
+    // Idaho and Oregon: the Chair and the Ranking Member are asked directly.
+    for (const [zip, handle] of [['83201', '@MikeCrapo'], ['97001', '@RonWyden']]) {
+      const leader = await visit(zip);
+      await share(leader);
+      await leader.click('[data-senators]');
+      assert.match(await clean(leader, '.preview__text'), new RegExp(`${handle}, please include the #ASAPAct in the year-end package\\.$`), zip);
+      assert.doesNotMatch(await clean(leader, '.preview__text'), /urge/);
+      await leader.context().close();
+    }
 
-    // No senator on the list, a thank-you post, and D.C.: no offer.
-    for (const [ids, zip, post] of [[['D000563'], '59901', 'asap-gap'], [['D000563'], '62701', 'asap-thank-cosponsor'], [['D000563'], '20001', 'asap-gap'], [[], '62701', 'asap-gap']]) {
-      const none = await withPriority(ids, zip, post);
+    // Vermont has two senators on Finance: each gets a post of their own, one after the other.
+    const vt = await visit('05001');
+    await share(vt);
+    await vt.click('[data-senators]');
+    assert.match(await clean(vt, '.preview__text'), /@SenSanders, please urge Ranking Member @RonWyden to include/);
+    await share(vt);
+    assert.match(await clean(vt, '.cheer__senate'), /Now your other senator Sen\. Peter Welch.*Post to Sen\. Peter Welch/);
+    await vt.click('[data-senators]');
+    assert.match(await clean(vt, '.preview__text'), /@PeterWelch, please urge Ranking Member @RonWyden to include/);
+    await share(vt);
+    assert.equal(await vt.locator('[data-senators]').count(), 0);
+    await vt.context().close();
+
+    // No senator on Finance (Illinois), a thank-you post (Massachusetts), and D.C.: no offer.
+    for (const [zip, post] of [['62701', 'asap-gap'], ['01003', 'asap-thank-cosponsor'], ['20001', 'asap-gap']]) {
+      const none = await visit(zip, post);
       await share(none);
       assert.equal(await none.locator('[data-senators]').count(), 0, `${zip} ${post}`);
       await none.context().close();

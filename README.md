@@ -241,30 +241,51 @@ Limits worth knowing:
 ## Posts for priority senators
 
 After an advocate shares a post that tags their representative, the thank-you
-screen can offer the same post for their senators. It is offered only to
-advocates who have a senator on the priority list, and only that senator (or
-both, if both are on it) is tagged. Nothing changes before the first post: the
-offer is one optional button at the end.
+screen offers the same post for their senator, if that senator is on the
+Senate Finance Committee. Nothing changes before the first post: the offer is
+one optional button at the end.
 
-- **The list** is `prioritySenators` in `data/campaign.json`. Each entry is a
-  senator's Bioguide ID, with their name and state so the list is readable.
-  **While the list is empty the offer never shows.**
-- **The wording** is the same post asked directly. Every post already carries
-  a direct wording (wording A, the one used when the representative is a
-  leader), so the Senate version reads "@SenatorExample, please include the
-  #ASAPAct in the year-end package" and names no House leader. No new copy
-  was written for it.
+| The advocate's senator is | The post asks them to |
+| --- | --- |
+| A Republican on Senate Finance | urge the Chair, who is tagged too: "@SteveDaines, please urge Chair @MikeCrapo to include" |
+| A Democrat on Senate Finance | urge the Ranking Member, who is tagged too: "@SenWarren, please urge Ranking Member @RonWyden to include" |
+| The Chair or the Ranking Member | include it, asked directly: "@MikeCrapo, please include" |
+| Not on Senate Finance | nothing. That senator is never offered |
+
+- **The roster** is `senateCommittee` in `data/campaign.json`: the Chair, the
+  Ranking Member and 25 members, each with their party. It covers 26 states.
+  It was read on December 4, 2026 from the public
+  unitedstates/congress-legislators committee list, not from
+  finance.senate.gov, which could not be opened from where this was built.
+  **Update it if the committee's membership changes.**
+- **One post per senator.** Vermont is the only state with two senators on
+  the committee. Those advocates are offered one, then the other. A single post
+  tagging both ran over X's limit on the longest post.
+- **The wording** is each post's own. A committee member gets the "urge"
+  wording with the Senate leader in place of the House one, and the Chair and
+  Ranking Member get the direct wording. No post copy was written for this.
 - **The graphic** is the same one.
-- **Committee posts** hand over to the post for everyone on the same subject,
-  set by `senate` on the post in `data/posts.json`. The two thank-you posts
-  for House cosponsors have no Senate version.
-- **Who never sees it:** advocates with no senator on the list, advocates in
-  D.C. and the territories, and anyone who has not entered a ZIP code.
-- **Tags work as they do for the House.** X and Instagram tag the senator's
-  account when one is on file. On Facebook, LinkedIn and Bluesky the name is
-  written in and the advocate tags by hand.
-- **It fits.** Every Senate version fits X and Bluesky for every state's
-  senators, tagged together or alone. `npm test` checks this.
+- **House committee posts** hand over to the post for everyone on the same
+  subject, set by `senate` on the post in `data/posts.json`. The two thank-you
+  posts for House cosponsors have no Senate version.
+- **Who never sees it:** advocates in the 24 states with no senator on the
+  committee, advocates in D.C. and the territories, and anyone who has not
+  entered a ZIP code.
+- **Tags work as they do for the House.** X tags every one of the 27
+  senators and the leader. Instagram tags them too, except Sens. Sanders,
+  Cornyn and Warnock, who have no Instagram account on file and are written
+  out by name. On Facebook, LinkedIn and Bluesky the names are written in and
+  the advocate tags by hand.
+- **It fits.** Every Senate post fits X and Bluesky for all 27 senators.
+  On X the leader's title is dropped to make room on the 2 longest posts for
+  some senators, and the tag stays. `npm test` checks all of this.
+- **An independent follows the party they caucus with.** Sen. Sanders is
+  listed with the Democrats.
+- **The Majority Leader is a member.** Sen. Thune sits on the committee, so
+  South Dakota advocates ask him to urge Chair Crapo like any other Republican
+  member.
+- **Accounts.** The senators' and the two leaders' accounts are the ones in
+  the member data. They were not checked one by one.
 - **Counting.** A post to a senator is remembered in the advocate's browser so
   the offer is not repeated. It is not added to the share counter, which
   counts posts to the House.

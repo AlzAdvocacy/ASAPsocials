@@ -22,7 +22,12 @@ const ASK_TOKEN = /\{\{ask:([^|}]*)\|((?:[^{}]|\{\{[a-z]+\}\})*)\}\}/g;
  *   partyOf            Map of member id -> "R" or "D" for committee members, used
  *                      when the member data does not say which party a member sits with
  *   prioritySenators   Set of member ids for the senators advocates are also
- *                      invited to post to, once their post to the House is done
+ *                      invited to post to, once their post to the House is done:
+ *                      everyone on the Senate committee, its leaders included
+ *   senateLeaderOf     Map of senator id -> { role, id } for the leader of their
+ *                      own party on the Senate committee: the Chair for
+ *                      Republicans, the Ranking Member for everyone else. The
+ *                      Chair and the Ranking Member themselves are not in it
  *   urge               who a representative who is not on a committee is asked
  *                      to urge: { republican, democrat }, each
  *                      { id, role, x?, fb?, ig?, li? } or missing
@@ -47,8 +52,19 @@ export function indexCampaign(campaign) {
     const entry = campaign && campaign.urge && campaign.urge[key];
     if (entry && entry.id && entry.role) urge[key] = entry;
   }
-  const prioritySenators = new Set(((campaign && campaign.prioritySenators) || []).map((m) => m.id));
-  return { cosponsors, committeeOf, committeeLeaderOf, leaders, partyOf, urge, prioritySenators };
+  const prioritySenators = new Set();
+  const senateLeaderOf = new Map();
+  const senate = campaign && campaign.senateCommittee;
+  if (senate) {
+    for (const leader of [senate.chair, senate.rankingMember]) if (leader && leader.id) prioritySenators.add(leader.id);
+    for (const m of senate.members || []) {
+      prioritySenators.add(m.id);
+      const republican = m.party === 'R';
+      const leader = republican ? senate.chair : senate.rankingMember;
+      if (leader && leader.id && leader.id !== m.id) senateLeaderOf.set(m.id, { role: republican ? 'Chair' : 'Ranking Member', id: leader.id });
+    }
+  }
+  return { cosponsors, committeeOf, committeeLeaderOf, leaders, partyOf, urge, prioritySenators, senateLeaderOf };
 }
 
 /**
@@ -136,10 +152,21 @@ export function usesHouseLeader(post) {
   return JSON.stringify([post.text, post.textByPlatform || {}]).includes(HOUSE_LEADER_TOKEN);
 }
 
+/** Find a current senator in data/members.json by id. */
+export function findSenator(data, id) {
+  for (const st of Object.values((data && data.states) || {})) {
+    for (const senator of st.sen || []) {
+      if (senator && senator.id === id) return senator;
+    }
+  }
+  return null;
+}
+
 /**
- * The advocate's senators who are on the priority list in data/campaign.json,
- * in the usual order. Empty when neither is, when the advocate has no senators
- * (D.C. and the territories), or before a ZIP code is entered.
+ * The advocate's senators who are on the Senate committee in
+ * data/campaign.json, in the usual order. Empty when neither is, when the
+ * advocate has no senators (D.C. and the territories), or before a ZIP code
+ * is entered.
  */
 export function prioritySenatorsFor(delegation, index) {
   if (!delegation || !index || !index.prioritySenators) return [];
@@ -147,31 +174,80 @@ export function prioritySenatorsFor(delegation, index) {
 }
 
 /**
+ * The posts to offer for an advocate's priority senators: one ask, and so one
+ * post, per senator, in the usual order. Each ask is
+ * { key, kind, senators, leader }.
+ *
+ *   kind "direct"    the senator is the committee's Chair or Ranking Member
+ *                    and is asked directly. leader is null.
+ *   kind "chair"     a Republican member, asked to urge the Chair, who is
+ *                    tagged too. leader is { role, member }.
+ *   kind "ranking"   a Democratic member, asked to urge the Ranking Member.
+ *
+ * key names the senator and is used to remember that the post was shared.
+ * senators holds that one senator. One post per senator keeps every post
+ * within the length limits and gives each senator a post of their own. Most
+ * advocates have one ask or none.
+ */
+export function senateAsksFor(delegation, index, data) {
+  return prioritySenatorsFor(delegation, index).map((senator) => {
+    const entry = index.senateLeaderOf.get(senator.id);
+    const leaderMember = entry ? findSenator(data, entry.id) : null;
+    const kind = !entry || !leaderMember ? 'direct' : entry.role === 'Chair' ? 'chair' : 'ranking';
+    return {
+      key: String(senator.id).toLowerCase(),
+      kind,
+      senators: [senator],
+      leader: kind === 'direct' ? null : { role: entry.role, member: { ...leaderMember, title: entry.role } },
+    };
+  });
+}
+
+/**
  * A copy of the post that asks directly: every {{ask:A|B}} becomes A, the
- * wording with no "urge somebody" in it. This is how a post reads when it is
- * re-aimed at a senator, since the House leaders named in wording B are not
- * theirs to urge.
+ * wording with no "urge somebody" in it. This is how a post reads for a
+ * senator who leads the committee.
  */
 export function directAsk(post) {
-  const swap = (text) => (typeof text === 'string' ? text.replace(ASK_TOKEN, (_, direct) => direct) : text);
-  const direct = { ...post, text: swap(post.text) };
+  return swapAsk(post, (direct) => direct);
+}
+
+/**
+ * A copy of the post that asks the member to urge a leader: every
+ * {{ask:A|B}} becomes B, which holds {{houseleader}} for the leader's tag.
+ * This is how a post reads for a senator who is asked to urge the committee's
+ * Chair or Ranking Member.
+ */
+export function urgeAsk(post) {
+  return swapAsk(post, (direct, urge) => urge);
+}
+
+function swapAsk(post, choose) {
+  const swap = (text) => (typeof text === 'string' ? text.replace(ASK_TOKEN, (_, direct, urge) => choose(direct, urge)) : text);
+  const copy = { ...post, text: swap(post.text) };
   if (post.textByPlatform) {
-    direct.textByPlatform = Object.fromEntries(Object.entries(post.textByPlatform).map(([k, v]) => [k, swap(v)]));
+    copy.textByPlatform = Object.fromEntries(Object.entries(post.textByPlatform).map(([k, v]) => [k, swap(v)]));
   }
-  return direct;
+  return copy;
+}
+
+/** The wording of a post for one Senate ask: urging the leader, or asking directly. */
+export function senateWording(post, ask) {
+  return ask && ask.leader ? urgeAsk(post) : directAsk(post);
 }
 
 /**
  * The post to offer for an advocate's senators after they share `post`, or
  * null when there is none.
  *
- *   a post for everyone        the same post, asked directly
+ *   a post for everyone        the same post
  *   a post with "senate": id   the post with that id (a committee post points
  *                              at the post for everyone on the same subject)
  *   any other limited post     none (a thank-you for cosponsoring is about the
  *                              House member)
  *
- * A post only qualifies if, asked directly, it names nobody but the members it tags.
+ * A post only qualifies if neither wording names anybody but the members it
+ * tags and the leader to urge.
  */
 export function senatePostFor(post, posts) {
   if (!post) return null;
@@ -179,8 +255,9 @@ export function senatePostFor(post, posts) {
   if (typeof post.senate === 'string') target = (posts || []).find((p) => p.id === post.senate) || null;
   else if (!isRestricted(post) && post.senate !== false) target = post;
   if (!target || isRestricted(target)) return null;
-  const wording = JSON.stringify([directAsk(target).text, directAsk(target).textByPlatform || {}]);
-  if (/\{\{(?!members\}\})/.test(wording)) return null;
+  const texts = (copy) => JSON.stringify([copy.text, copy.textByPlatform || {}]);
+  if (/\{\{(?!members\}\})/.test(texts(directAsk(target)))) return null;
+  if (/\{\{(?!members\}\}|houseleader\}\})/.test(texts(urgeAsk(target)))) return null;
   return target;
 }
 

@@ -8,13 +8,14 @@
     "committees, chair and rankingMember: a committee post tags the committee's Chair when the advocate's representative is a Republican and its Ranking Member when they are a Democrat. That is what {{leader}} in a post becomes. Each committee member's party (R or D) decides which one.",
     "leaders: the Speaker, the House Democratic Leader, and the Chairs and Ranking Members of the two committees. In a post, {{ask:A|B}} shows wording A when the advocate's representative is on this list and wording B for every other member.",
     "urge: who a representative who is not on either committee is asked to urge in the posts for everyone. republican is for a Republican representative and democrat is for a Democratic one. An independent follows the party they caucus with. A representative who is on a committee is asked to urge that committee's Chair (a Republican) or Ranking Member (a Democrat) instead, the same people the committee posts tag. All of that is what {{houseleader}} in a post becomes. Each entry has the leader's id (matched to members.json), their name so the list is readable, and role, the title written before their name or tag. The x, fb and ig in an entry are the accounts the posts tag for that leader, so they stay put when the member data is rebuilt. Leave one out and the account in members.json is used. The Speaker's are his Speaker accounts, not his office accounts as the member for Louisiana's 4th District. On Instagram that is speakermjohnson. The Instagram account speakerjohnson belongs to somebody else. A representative on the leaders list is asked directly and is never told to urge anybody.",
-    "prioritySenators: the senators advocates are also invited to post to. After an advocate shares a post that tags their representative, the thank-you screen offers the same post re-aimed at any of their senators who are on this list. An advocate with no senator on the list is not shown the offer. Each entry has the senator's id (their Bioguide ID, the same id used in members.json), and their name and state so the list is readable. The Senate version of a post asks the senator directly and names no House leader. While this list is empty the offer never shows."
+    "senateCommittee: the Senate committee whose members are the priority senators, here the Senate Finance Committee. After an advocate shares a post that tags their representative, the thank-you screen offers the same post for any of their senators who are on this committee. An advocate with no senator on it is not shown the offer. A Republican member is asked to urge the Chair and a Democratic member the Ranking Member, and that leader is tagged too. An independent follows the party they caucus with. The Chair and the Ranking Member are asked directly by their own constituents. chair and rankingMember are listed apart from members, and every entry has the senator's id (their Bioguide ID, the same id used in members.json) with their name and state so the list is readable. Each member's party (R or D) decides which leader they are asked to urge. Take the whole senateCommittee entry out and the offer never shows."
   ],
   "asOf": "2026-11-30",
   "sources": {
     "cosponsors": "Congress.gov, H.R. 6130 sponsor and cosponsors",
     "committees": "ASAP Act Social Media Post Ideas draft, November 2026",
     "leaders": "ASAP Act Social Media Post Ideas draft, November 2026",
+    "senateCommittee": "Staff direction, December 4, 2026: the priority senators are the Senate Finance Committee. Roster from github.com/unitedstates/congress-legislators committee-membership-current.json, read December 4, 2026. It was not checked against finance.senate.gov, which could not be opened from where this was built",
     "urge": "Staff direction, December 2 and 3, 2026. The accounts listed for the Speaker and the Minority Leader were checked by web search on December 2, 2026 against their profile pages on X, Facebook and Instagram. Their official websites could not be opened from where this was built. The Chairs' and Ranking Members' accounts are the ones in members.json"
   },
   "leaders": [
@@ -29,7 +30,38 @@
     "republican": { "id": "J000299", "name": "Mike Johnson", "role": "Speaker", "x": "SpeakerJohnson", "fb": "SpeakerJohnson", "ig": "speakermjohnson" },
     "democrat": { "id": "J000294", "name": "Hakeem S. Jeffries", "role": "Minority Leader", "x": "RepJeffries", "fb": "RepJeffries", "ig": "repjeffries" }
   },
-  "prioritySenators": [],
+  "senateCommittee": {
+    "name": "Finance",
+    "chair": { "id": "C000880", "name": "Mike Crapo", "state": "ID" },
+    "rankingMember": { "id": "W000779", "name": "Ron Wyden", "state": "OR" },
+    "members": [
+      { "id": "G000386", "name": "Chuck Grassley", "state": "IA", "party": "R" },
+      { "id": "C001056", "name": "John Cornyn", "state": "TX", "party": "R" },
+      { "id": "T000250", "name": "John Thune", "state": "SD", "party": "R" },
+      { "id": "S001184", "name": "Tim Scott", "state": "SC", "party": "R" },
+      { "id": "C001075", "name": "Bill Cassidy", "state": "LA", "party": "R" },
+      { "id": "L000575", "name": "James Lankford", "state": "OK", "party": "R" },
+      { "id": "D000618", "name": "Steve Daines", "state": "MT", "party": "R" },
+      { "id": "Y000064", "name": "Todd Young", "state": "IN", "party": "R" },
+      { "id": "B001261", "name": "John Barrasso", "state": "WY", "party": "R" },
+      { "id": "J000293", "name": "Ron Johnson", "state": "WI", "party": "R" },
+      { "id": "T000476", "name": "Thom Tillis", "state": "NC", "party": "R" },
+      { "id": "B001243", "name": "Marsha Blackburn", "state": "TN", "party": "R" },
+      { "id": "M001198", "name": "Roger Marshall", "state": "KS", "party": "R" },
+      { "id": "C000127", "name": "Maria Cantwell", "state": "WA", "party": "D" },
+      { "id": "B001267", "name": "Michael F. Bennet", "state": "CO", "party": "D" },
+      { "id": "W000805", "name": "Mark R. Warner", "state": "VA", "party": "D" },
+      { "id": "W000802", "name": "Sheldon Whitehouse", "state": "RI", "party": "D" },
+      { "id": "H001076", "name": "Margaret Wood Hassan", "state": "NH", "party": "D" },
+      { "id": "C001113", "name": "Catherine Cortez Masto", "state": "NV", "party": "D" },
+      { "id": "W000817", "name": "Elizabeth Warren", "state": "MA", "party": "D" },
+      { "id": "S000033", "name": "Bernard Sanders", "state": "VT", "party": "D" },
+      { "id": "S001203", "name": "Tina Smith", "state": "MN", "party": "D" },
+      { "id": "L000570", "name": "Ben Ray Luján", "state": "NM", "party": "D" },
+      { "id": "W000790", "name": "Raphael G. Warnock", "state": "GA", "party": "D" },
+      { "id": "W000800", "name": "Peter Welch", "state": "VT", "party": "D" }
+    ]
+  },
   "cosponsors": [
     { "id": "B001323", "name": "Nicholas J. Begich III", "district": "AK-At-Large" },
     { "id": "M001212", "name": "Barry Moore", "district": "AL-1" },

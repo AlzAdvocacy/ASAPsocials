@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
-import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor, prioritySenatorsFor, directAsk, senatePostFor, arrangePosts } from './lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor, senateAsksFor, senateWording, senatePostFor, arrangePosts } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
 import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
 import { loadCounts, recordShare, alreadyShared, sharedPlatforms, counterMode } from './counter.js';
@@ -386,9 +386,9 @@ function houseLeaderOf(post) {
 /** Everyone the post tags on a platform: the advocate's members, the committee leader on a committee post, and the House leader they are asked to urge. */
 /* ------------------------------------------------------ priority senators */
 
-/** The advocate's senators who are on the priority list, if any. */
-function prioritySenators() {
-  return prioritySenatorsFor(state.delegation, state.campaign);
+/** The posts to offer for the advocate's priority senators: one ask per senator. */
+function senateAsks() {
+  return senateAsksFor(state.delegation, state.campaign, state.data);
 }
 
 function senateShares() {
@@ -399,9 +399,14 @@ function senateShares() {
   }
 }
 
-function markSenateShared(postId, platform) {
+/** The name a Senate post is remembered under: the post, the senator and the platform. */
+function senateShareKey(post, ask, platform) {
+  return `${post.id}:${ask.key}:${platform}`;
+}
+
+function markSenateShared(post, ask, platform) {
   const flags = senateShares();
-  flags[`${postId}:${platform}`] = Date.now();
+  flags[senateShareKey(post, ask, platform)] = Date.now();
   try {
     localStorage.setItem(SENATE_SHARED, JSON.stringify(flags));
   } catch {
@@ -411,37 +416,52 @@ function markSenateShared(postId, platform) {
 
 /**
  * The pop-up shows a post in one of two versions: the one that tags the
- * advocate's representative, or, after that is shared, the one re-aimed at
- * their priority senators (m.senate holds those senators). The Senate version
- * asks directly and names no House leader.
+ * advocate's representative, or, after that is shared, the one for one of
+ * their priority senators (m.senate holds that ask). A senator on the
+ * committee is asked to urge its Chair or Ranking Member, who is tagged too.
+ * The Chair and the Ranking Member themselves are asked directly.
  */
 function modalRendered(platform = state.modal.platform) {
   const m = state.modal;
-  return m.senate ? renderPost(directAsk(m.post), m.senate.senators, platform) : rendered(m.post, platform);
+  if (!m.senate) return rendered(m.post, platform);
+  return renderPost(senateWording(m.post, m.senate), m.senate.senators, platform, { houseLeader: m.senate.leader || undefined });
 }
 
 /** Has this version of the post in the pop-up been counted on a platform? */
 function modalCounted(platform = state.modal.platform) {
   const m = state.modal;
-  return m.senate ? Boolean(senateShares()[`${m.post.id}:${platform}`]) : alreadyShared(m.post.id, platform);
+  return m.senate ? Boolean(senateShares()[senateShareKey(m.post, m.senate, platform)]) : alreadyShared(m.post.id, platform);
 }
 
 function joinAnd(parts) {
   return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-/** Turn the pop-up to the Senate version of the post just shared. */
+/**
+ * The next Senate post to offer once the post in the pop-up is shared:
+ * { post, ask } for the first priority senator who has not had it on this
+ * platform, or null.
+ */
+function nextSenateOffer() {
+  const m = state.modal;
+  const post = m && senatePostFor(m.post, state.posts);
+  if (!post) return null;
+  const shared = senateShares();
+  const ask = senateAsks().find((a) => !shared[senateShareKey(post, a, m.platform)]);
+  return ask ? { post, ask } : null;
+}
+
+/** Turn the pop-up to the post for the next priority senator. */
 function postToSenators() {
   const m = state.modal;
-  const senators = prioritySenators();
-  const post = m && senatePostFor(m.post, state.posts);
-  if (!m || m.senate || !senators.length || !post) return;
-  m.senate = { senators };
-  m.post = post;
+  const offer = nextSenateOffer();
+  if (!m || !offer) return;
+  m.senate = offer.ask;
+  m.post = offer.post;
   m.cheer = null;
   m.done = {};
   m.engaged = new Set();
-  m.imageBlob = post.image ? preparePng(post.image) : null;
+  m.imageBlob = offer.post.image ? preparePng(offer.post.image) : null;
   if (m.imageBlob) m.imageBlob.catch(() => {});
   renderModal({ focusHow: true });
 }
@@ -687,11 +707,10 @@ function renderHow({ focus } = {}) {
 
   if (m.cheer) {
     const others = PLATFORM_ORDER.filter((k) => !modalCounted(k) && !(PLATFORMS[k].needsImage && !m.post.image));
-    // Once the post to the House is shared, offer it for the advocate's priority senators too.
-    const senators = m.senate ? [] : prioritySenators();
-    const senatePost = senators.length ? senatePostFor(m.post, state.posts) : null;
-    const offerSenate = Boolean(senatePost) && !senateShares()[`${senatePost.id}:${m.platform}`];
-    const one = senators.length === 1;
+    // Once a post is shared, offer it for the advocate's next priority senator.
+    const offer = nextSenateOffer();
+    const offerSenate = Boolean(offer);
+    const senateName = offer ? fullTitle(offer.ask.senators[0]) : '';
     how.innerHTML = `
       <div class="cheer" id="cheer" tabindex="-1">
         <p class="cheer__emoji" aria-hidden="true">🎉</p>
@@ -699,9 +718,9 @@ function renderHow({ focus } = {}) {
         <p class="cheer__text">${esc(m.cheer.message)}</p>
         ${m.senate ? '' : `<p class="cheer__chip">${chipHtml(m.post.id, true)}</p>`}
         ${offerSenate ? `<div class="cheer__senate">
-          <h4 class="cheer__sub">Now your ${one ? 'senator' : 'senators'}</h4>
-          <p class="cheer__text">${esc(joinAnd(senators.map(fullTitle)))} ${one ? 'has' : 'have'} a say in the year-end package too. Send them this same post.</p>
-          <button type="button" class="alz-btn alz-btn--donate alz-btn--md" data-senators>Post to my ${one ? 'senator' : 'senators'}</button>
+          <h4 class="cheer__sub">${m.senate ? 'Now your other senator' : 'Now your senator'}</h4>
+          <p class="cheer__text">${esc(senateName)} sits on the Senate Finance Committee, a key committee for the ASAP Act. Send them this same post.</p>
+          <button type="button" class="alz-btn alz-btn--donate alz-btn--md" data-senators>Post to ${esc(senateName)}</button>
         </div>` : ''}
         ${others.length ? `
           <h4 class="cheer__sub">Keep the momentum going</h4>
@@ -759,7 +778,7 @@ function renderHow({ focus } = {}) {
       ${toggle}
     </div>
     <p class="how__summary">${esc(p.summary)}</p>
-    ${m.senate ? `<div class="alz-alert alz-alert--info" id="senate-note"><div>This version of the post tags ${esc(joinAnd(m.senate.senators.map(fullTitle)))}.</div></div>` : ''}
+    ${m.senate ? `<div class="alz-alert alz-alert--info" id="senate-note"><div>This version of the post tags ${esc(joinAnd(members.map(fullTitle)))}.</div></div>` : ''}
     ${counted ? `<div class="alz-alert alz-alert--success"><div>You already shared this post on ${esc(p.name)}. Thank you! Try another platform to reach even more people.</div></div>` : ''}
     <ol class="steps">${steps}</ol>
     <details class="help">
@@ -775,7 +794,7 @@ function renderHow({ focus } = {}) {
 
 function renderModal({ focusHow } = {}) {
   const m = state.modal;
-  $('modal-category').textContent = m.senate ? `For your ${m.senate.senators.length === 1 ? 'senator' : 'senators'}` : m.post.category || '';
+  $('modal-category').textContent = m.senate ? 'For your senator' : m.post.category || '';
   $('modal-title').textContent = m.post.title;
   renderPlatforms();
   renderPreview();
@@ -890,7 +909,7 @@ async function confirmShare(button) {
   button.disabled = true;
   if (m.senate) {
     // A post to the Senate is remembered in this browser. The share counter counts posts to the House.
-    markSenateShared(m.post.id, m.platform);
+    markSenateShared(m.post, m.senate, m.platform);
     m.cheer = { message: `Your post to ${joinAnd(m.senate.senators.map(fullTitle))} is on its way. Thank you for going the extra step.` };
     renderPlatforms();
     renderHow({ focus: true });
