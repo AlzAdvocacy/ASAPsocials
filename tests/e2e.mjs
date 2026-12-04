@@ -306,9 +306,11 @@ try {
   });
 
   await step('after posting, an advocate is offered the same post for their Senate Finance senator', async () => {
-    const visit = async (zip, post = 'asap-gap') => {
+    // While the offer is in preview, it shows only on a link that carries ?senate=preview.
+    const flag = (await import('../js/config.js')).CONFIG.senateOffer === 'preview' ? '&senate=preview' : '';
+    const visit = async (zip, post = 'asap-gap', withFlag = true) => {
       const p = await (await browser.newContext()).newPage();
-      await p.goto(`${BASE}/?zip=${zip}#post=${post}`);
+      await p.goto(`${BASE}/?zip=${zip}${withFlag ? flag : ''}#post=${post}`);
       await p.waitForSelector('.steps');
       return p;
     };
@@ -371,6 +373,15 @@ try {
     await share(vt);
     assert.equal(await vt.locator('[data-senators]').count(), 0);
     await vt.context().close();
+
+    // Without the flag an advocate in the same place is offered nothing.
+    if (flag) {
+      const plain = await visit('59001', 'asap-gap', false);
+      await share(plain);
+      assert.equal(await plain.locator('[data-senators]').count(), 0, 'no offer on the ordinary link');
+      assert.doesNotMatch(await clean(plain, '#cheer'), /senator|Finance/i);
+      await plain.context().close();
+    }
 
     // No senator on Finance (Illinois), a thank-you post (Massachusetts), and D.C.: no offer.
     for (const [zip, post] of [['62701', 'asap-gap'], ['01003', 'asap-thank-cosponsor'], ['20001', 'asap-gap']]) {

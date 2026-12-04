@@ -20,4 +20,13 @@ export const CONFIG = {
   // Where advocates can double-check their representative when a ZIP code
   // covers more than one district.
   findYourRepUrl: 'https://www.house.gov/representatives/find-your-representative',
+
+  // ------------------------------------------------- posts for senators
+  // The offer, after an advocate posts, to send the same post to their
+  // senator on the Senate Finance Committee.
+  //   'on'       every advocate with a senator on the committee is offered it
+  //   'preview'  it shows only when the page address carries ?senate=preview,
+  //              so staff can try it on the live page while advocates see no change
+  //   'off'      nobody is offered it
+  senateOffer: 'preview',
 };

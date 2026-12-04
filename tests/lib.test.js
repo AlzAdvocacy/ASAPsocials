@@ -724,6 +724,9 @@ test('the shipped data files are consistent', async () => {
     }
   }
   assert.deepEqual(senateAsked, { direct: 2, chair: 13, ranking: 12 });
+  // The offer is switched on for everyone, on a staff preview link only, or off.
+  const { CONFIG: settings } = await import('../js/config.js');
+  assert.ok(['on', 'preview', 'off'].includes(settings.senateOffer), settings.senateOffer);
   assert.ok(senatePosts > 300);
 
   // The Instagram account speakerjohnson belongs to somebody else.

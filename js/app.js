@@ -13,6 +13,10 @@ const SAVED_ME = 'aimSocial.me';
 // Posts this browser has shared to the advocate's senators: { "post-id:platform": time }.
 // Kept apart from the share counter, which counts posts to the House.
 const SENATE_SHARED = 'aimSocial.senateShared';
+// Whether the offer to post to a Senate Finance senator is switched on for
+// this visit: for everyone, or only on a staff preview link (?senate=preview).
+const SENATE_OFFER_ON = CONFIG.senateOffer === 'on'
+  || (CONFIG.senateOffer === 'preview' && new URLSearchParams(location.search).get('senate') === 'preview');
 const $ = (id) => document.getElementById(id);
 
 const ICONS = {
@@ -388,7 +392,7 @@ function houseLeaderOf(post) {
 
 /** The posts to offer for the advocate's priority senators: one ask per senator. */
 function senateAsks() {
-  return senateAsksFor(state.delegation, state.campaign, state.data);
+  return SENATE_OFFER_ON ? senateAsksFor(state.delegation, state.campaign, state.data) : [];
 }
 
 function senateShares() {
