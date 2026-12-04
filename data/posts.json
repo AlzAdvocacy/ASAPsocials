@@ -15,11 +15,13 @@
     "Order: the order of the entries in this file does not matter. On the page, committee posts come first for advocates who qualify, and every other post is shuffled each time the page loads.",
     "{{leader}}: in a committee post, this becomes the committee's Chair (when the advocate's representative is a Republican) or Ranking Member (when they are a Democrat), tagged the same way {{members}} is.",
     "{{ask:A|B}}: two wordings of the ask. A is used when the advocate's representative is the Speaker, the House Democratic Leader, or a committee Chair or Ranking Member (the list is in campaign.json). B is used for every other member and before a ZIP code is entered.",
-    "{{houseleader}}: inside wording B, the House leader that representative is asked to urge, tagged the same way {{members}} is. A representative on one of the committees in campaign.json is asked to urge that committee's Chair (a Republican) or Ranking Member (a Democrat). Any other Republican is asked to urge the Speaker, and any other Democrat the Minority Leader, who are set under urge in campaign.json. Before a ZIP code is entered it shows as [House leadership], and when there is nobody to name it reads leadership."
+    "{{houseleader}}: inside wording B, the House leader that representative is asked to urge, tagged the same way {{members}} is. A representative on one of the committees in campaign.json is asked to urge that committee's Chair (a Republican) or Ranking Member (a Democrat). Any other Republican is asked to urge the Speaker, and any other Democrat the Minority Leader, who are set under urge in campaign.json. Before a ZIP code is entered it shows as [House leadership], and when there is nobody to name it reads leadership.",
+    "senate (optional): which post is offered for the advocate's priority senators after this one is shared. Leave it out on a post for everyone: the same post is offered, asked directly (wording A) and tagging the senators. On a committee post, put the id of the post for everyone on the same subject. A post that is limited to some advocates and has no senate entry is not offered for senators. The priority senators are listed in campaign.json."
   ],
   "posts": [
     {
       "id": "asap-committee-poll",
+      "senate": "asap-poll",
       "category": "Take action",
       "title": "Committee ask: lead with the poll",
       "text": "A new bipartisan poll found 89% of midterm voters support the #ASAPAct. {{members}}, as a member of the {{committee}} Committee, please urge {{leader}} to include it in the year-end package.",
@@ -32,6 +34,7 @@
     },
     {
       "id": "asap-committee-gap",
+      "senate": "asap-gap",
       "category": "Take action",
       "title": "Committee ask: lead with the gap",
       "text": "Under current law, Medicare can’t cover any screening test for diseases that cause dementia. Only Congress can fix that. {{members}}, please urge {{leader}} to include the #ASAPAct in the year-end package.",
@@ -44,6 +47,7 @@
     },
     {
       "id": "asap-committee-deadline",
+      "senate": "asap-deadline",
       "category": "Take action",
       "title": "Committee ask: lead with the deadline",
       "text": "Congress has a short window before the year ends, and 70% of voters say passing the #ASAPAct should be a priority. {{members}}, please urge {{leader}} to include it in the year-end package.",
@@ -56,6 +60,7 @@
     },
     {
       "id": "asap-committee-sketch-poll",
+      "senate": "asap-sketch-poll",
       "category": "Take action",
       "title": "Committee ask: sketch plus poll",
       "text": "SNL’s “Sister” sketch got the whole country talking about caregiving. Voters are talking too: 89% support the #ASAPAct. {{members}}, please urge {{leader}} to include it in the year-end package.",
@@ -81,6 +86,7 @@
     },
     {
       "id": "asap-committee-personal-story",
+      "senate": "asap-personal-story",
       "category": "Share your story",
       "title": "Committee ask: personal story",
       "text": "Alzheimer’s is personal for me because [YOUR STORY IN ONE OR TWO SENTENCES]. That’s why I’m reaching out to {{members}} about the #ASAPAct.\n\nA simple blood test can now detect Alzheimer’s before symptoms appear. Under current law, Medicare can’t cover any screening test for diseases that cause dementia. The ASAP Act gives Medicare the authority to cover these tests through its existing evidence-based process.\n\nIn a new bipartisan poll, 89% of midterm voters support the ASAP Act, and 70% say Congress should make passing it a priority before the year ends.\n\n{{members}}, as a member of the House {{committee}} Committee, I ask that you reach out to {{leader}} and urge them to include the ASAP Act in the year-end package.",

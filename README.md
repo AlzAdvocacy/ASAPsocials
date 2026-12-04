@@ -238,6 +238,37 @@ Limits worth knowing:
 - A link straight to a limited post (`#post=...`) does not open for an advocate
   whose representative does not qualify. They see a short note and the library.
 
+## Posts for priority senators
+
+After an advocate shares a post that tags their representative, the thank-you
+screen can offer the same post for their senators. It is offered only to
+advocates who have a senator on the priority list, and only that senator (or
+both, if both are on it) is tagged. Nothing changes before the first post: the
+offer is one optional button at the end.
+
+- **The list** is `prioritySenators` in `data/campaign.json`. Each entry is a
+  senator's Bioguide ID, with their name and state so the list is readable.
+  **While the list is empty the offer never shows.**
+- **The wording** is the same post asked directly. Every post already carries
+  a direct wording (wording A, the one used when the representative is a
+  leader), so the Senate version reads "@SenatorExample, please include the
+  #ASAPAct in the year-end package" and names no House leader. No new copy
+  was written for it.
+- **The graphic** is the same one.
+- **Committee posts** hand over to the post for everyone on the same subject,
+  set by `senate` on the post in `data/posts.json`. The two thank-you posts
+  for House cosponsors have no Senate version.
+- **Who never sees it:** advocates with no senator on the list, advocates in
+  D.C. and the territories, and anyone who has not entered a ZIP code.
+- **Tags work as they do for the House.** X and Instagram tag the senator's
+  account when one is on file. On Facebook, LinkedIn and Bluesky the name is
+  written in and the advocate tags by hand.
+- **It fits.** Every Senate version fits X and Bluesky for every state's
+  senators, tagged together or alone. `npm test` checks this.
+- **Counting.** A post to a senator is remembered in the advocate's browser so
+  the offer is not repeated. It is not added to the share counter, which
+  counts posts to the House.
+
 ## Links you can use in emails
 
 - `?zip=60614` fills in the ZIP code, so a mail-merge field can skip that step.

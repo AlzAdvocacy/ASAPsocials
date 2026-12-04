@@ -7,7 +7,7 @@ import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../
 import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, HOUSE_LEADER_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
-import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader, houseLeaderFor, usesHouseLeader } from '../js/lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader, houseLeaderFor, usesHouseLeader, prioritySenatorsFor, directAsk, senatePostFor } from '../js/lib/audience.js';
 
 const sen1 = { id: 'A1', name: 'Ada One', last: 'One', title: 'Sen.', x: 'SenOne', fb: 'SenatorOne', ig: 'sen.one', li: null };
 const sen2 = { id: 'B2', name: 'Bo Two', last: 'Two', title: 'Sen.', x: null, fb: null, ig: null, li: null };
@@ -320,6 +320,50 @@ test('each representative is asked to urge the right leader', () => {
   assert.equal(houseLeaderFor({ id: 'R-ON', caucus: 'R' }, noUrge, house).role, 'Chair');
 });
 
+test('advocates are offered a post for their priority senators, asked directly', () => {
+  const durbin = { id: 'S1', name: 'Dee One', last: 'One', title: 'Sen.', x: 'SenOne' };
+  const duckworth = { id: 'S2', name: 'Dee Two', last: 'Two', title: 'Sen.', x: null };
+  const delegation = { senators: [durbin, duckworth], rep: { id: 'R1' } };
+  const index = indexCampaign({ prioritySenators: [{ id: 'S2', name: 'Dee Two', state: 'ZZ' }] });
+  // Only senators on the list, in the usual order.
+  assert.deepEqual(prioritySenatorsFor(delegation, index).map((s) => s.id), ['S2']);
+  assert.deepEqual(prioritySenatorsFor(delegation, indexCampaign({ prioritySenators: [{ id: 'S2' }, { id: 'S1' }] })).map((s) => s.id), ['S1', 'S2']);
+  // Nobody to offer: an empty list, no list at all, no senators (D.C.), or no ZIP code yet.
+  assert.deepEqual(prioritySenatorsFor(delegation, indexCampaign({ prioritySenators: [] })), []);
+  assert.deepEqual(prioritySenatorsFor(delegation, indexCampaign({})), []);
+  assert.deepEqual(prioritySenatorsFor({ senators: [], rep: { id: 'R1' } }, index), []);
+  assert.deepEqual(prioritySenatorsFor(null, index), []);
+
+  // Asked directly: the wording with nobody else to urge, on every platform's wording.
+  const post = {
+    id: 'p',
+    text: '{{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct.',
+    textByPlatform: { x: '{{members}} {{ask:include|urge {{houseleader}} to include}} it' },
+  };
+  const direct = directAsk(post);
+  assert.equal(direct.text, '{{members}}, please include the #ASAPAct.');
+  assert.equal(direct.textByPlatform.x, '{{members}} include it');
+  assert.equal(post.text.includes('{{ask:'), true, 'the post itself is not changed');
+  assert.equal(renderPost(direct, [durbin, duckworth], 'x').text, '@SenOne and Sen. Dee Two include it');
+  assert.equal(renderPost(direct, [durbin], 'facebook').text, 'Sen. Dee One, please include the #ASAPAct.');
+
+  // Which post is offered for senators.
+  const everyone = { id: 'gap', text: '{{members}}, {{ask:please include|please urge {{houseleader}} to include}} it.' };
+  const committee = { id: 'committee-gap', senate: 'gap', audience: { committee: true }, text: '{{members}}, as a member of the {{committee}} Committee, please urge {{leader}} to include it.' };
+  const thanks = { id: 'thanks', audience: { cosponsor: true }, text: 'Thank you, {{members}}. {{ask:Let’s go.|Please urge {{houseleader}} to act.}}' };
+  const optedOut = { id: 'house-only', senate: false, text: '{{members}}, {{ask:please include|please urge {{houseleader}} to include}} it.' };
+  const all = [everyone, committee, thanks, optedOut];
+  assert.equal(senatePostFor(everyone, all), everyone, 'a post for everyone is offered as it is');
+  assert.equal(senatePostFor(committee, all), everyone, 'a committee post hands over to the post it names');
+  assert.equal(senatePostFor(thanks, all), null, 'a thank-you for cosponsoring is about the House member');
+  assert.equal(senatePostFor(optedOut, all), null);
+  assert.equal(senatePostFor({ ...committee, senate: 'missing' }, all), null);
+  assert.equal(senatePostFor({ ...committee, senate: 'thanks' }, all), null, 'never hands over to a limited post');
+  // A post that would still name somebody else when asked directly is not offered.
+  assert.equal(senatePostFor({ id: 'odd', text: '{{members}}, please urge {{houseleader}} to act.' }, all), null);
+  assert.equal(senatePostFor(null, all), null);
+});
+
 test('the House leader is tagged, and named as fully as the post has room for', () => {
   const member = { id: 'M1', name: 'Cy Three', last: 'Three', title: 'Rep.', x: 'RepThree', ig: 'repthree' };
   const speaker = { role: 'Speaker', member: { id: 'SP', name: 'Mike Johnson', last: 'Johnson', title: 'Speaker', x: 'SpeakerJohnson', ig: 'RepMikeJohnson' } };
@@ -585,6 +629,38 @@ test('the shipped data files are consistent', async () => {
     }
   }
   assert.ok(tagsChecked > 10000);
+  // Priority senators: everyone on the list is a current senator, listed once.
+  const senators = Object.values(members.states).flatMap((s) => s.sen);
+  const senatorIds = new Set(senators.map((s) => s.id));
+  assert.ok(Array.isArray(campaign.prioritySenators));
+  for (const s of campaign.prioritySenators) assert.ok(senatorIds.has(s.id), `${s.name} (${s.id}) on the priority list is a current senator`);
+  assert.equal(new Set(campaign.prioritySenators.map((s) => s.id)).size, campaign.prioritySenators.length);
+  // Every post but the cosponsor thank-yous has a version for senators, and
+  // that version names nobody but the senators it tags.
+  for (const p of posts) {
+    const forSenate = senatePostFor(p, posts);
+    if (p.audience && p.audience.cosponsor) {
+      assert.equal(forSenate, null, `${p.id} is about the House member`);
+      continue;
+    }
+    assert.ok(forSenate, `${p.id} has a version for senators`);
+    assert.ok(!forSenate.audience, `${p.id} hands over to a post for everyone`);
+    if (p.senate) assert.equal(forSenate.id, p.senate);
+    for (const platform of ['x', 'facebook']) assert.ok(!/\{\{/.test(renderPost(directAsk(forSenate), senators.slice(0, 2), platform).text), `${p.id} leaves no blank`);
+  }
+  // The Senate version fits X and Bluesky for every state's senators, tagged together or alone.
+  for (const st of Object.values(members.states)) {
+    for (const group of [st.sen, ...st.sen.map((s) => [s])]) {
+      if (!group.length) continue;
+      for (const p of posts.filter((q) => senatePostFor(q, posts) === q)) {
+        const onX = renderPost(directAsk(p), group, 'x').text;
+        const onSky = renderPost(directAsk(p), group, 'bluesky').text;
+        assert.ok(xLength(onX) <= 280, `${p.id} for ${group.map((s) => s.last).join(' + ')} is ${xLength(onX)} characters on X`);
+        assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} for ${group.map((s) => s.last).join(' + ')} is over on Bluesky`);
+      }
+    }
+  }
+
   // The Instagram account speakerjohnson belongs to somebody else.
   assert.ok(!/"ig":\s*"speakerjohnson"/i.test(JSON.stringify(campaign)));
   // The ask in the posts for everyone names the House leader, not "leadership".

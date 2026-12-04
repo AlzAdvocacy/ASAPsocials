@@ -4,12 +4,15 @@
 import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
-import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor, arrangePosts } from './lib/audience.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor, prioritySenatorsFor, directAsk, senatePostFor, arrangePosts } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
 import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
 import { loadCounts, recordShare, alreadyShared, sharedPlatforms, counterMode } from './counter.js';
 
 const SAVED_ME = 'aimSocial.me';
+// Posts this browser has shared to the advocate's senators: { "post-id:platform": time }.
+// Kept apart from the share counter, which counts posts to the House.
+const SENATE_SHARED = 'aimSocial.senateShared';
 const $ = (id) => document.getElementById(id);
 
 const ICONS = {
@@ -248,6 +251,7 @@ function setDelegation(stateAbbr, district, zip) {
   if (!delegation) return false;
   state.delegation = delegation;
   state.zip = { status: 'found', value: zip || '', options: [], error: '' };
+  if (state.modal) state.modal.senate = null;
   writeSaved({ zip: zip || '', state: stateAbbr, district: String(district) });
   renderZip();
   refreshLibrary();
@@ -291,6 +295,7 @@ async function lookupZip(zip, source) {
 
 function resetZip(source) {
   state.delegation = null;
+  if (state.modal) state.modal.senate = null;
   state.zip = { status: 'empty', value: '', options: [], error: '' };
   writeSaved(null);
   renderZip({ focus: source });
@@ -379,10 +384,74 @@ function houseLeaderOf(post) {
 }
 
 /** Everyone the post tags on a platform: the advocate's members, the committee leader on a committee post, and the House leader they are asked to urge. */
+/* ------------------------------------------------------ priority senators */
+
+/** The advocate's senators who are on the priority list, if any. */
+function prioritySenators() {
+  return prioritySenatorsFor(state.delegation, state.campaign);
+}
+
+function senateShares() {
+  try {
+    return JSON.parse(localStorage.getItem(SENATE_SHARED)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function markSenateShared(postId, platform) {
+  const flags = senateShares();
+  flags[`${postId}:${platform}`] = Date.now();
+  try {
+    localStorage.setItem(SENATE_SHARED, JSON.stringify(flags));
+  } catch {
+    /* Storage unavailable: the share just will not be remembered. */
+  }
+}
+
+/**
+ * The pop-up shows a post in one of two versions: the one that tags the
+ * advocate's representative, or, after that is shared, the one re-aimed at
+ * their priority senators (m.senate holds those senators). The Senate version
+ * asks directly and names no House leader.
+ */
+function modalRendered(platform = state.modal.platform) {
+  const m = state.modal;
+  return m.senate ? renderPost(directAsk(m.post), m.senate.senators, platform) : rendered(m.post, platform);
+}
+
+/** Has this version of the post in the pop-up been counted on a platform? */
+function modalCounted(platform = state.modal.platform) {
+  const m = state.modal;
+  return m.senate ? Boolean(senateShares()[`${m.post.id}:${platform}`]) : alreadyShared(m.post.id, platform);
+}
+
+function joinAnd(parts) {
+  return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** Turn the pop-up to the Senate version of the post just shared. */
+function postToSenators() {
+  const m = state.modal;
+  const senators = prioritySenators();
+  const post = m && senatePostFor(m.post, state.posts);
+  if (!m || m.senate || !senators.length || !post) return;
+  m.senate = { senators };
+  m.post = post;
+  m.cheer = null;
+  m.done = {};
+  m.engaged = new Set();
+  m.imageBlob = post.image ? preparePng(post.image) : null;
+  if (m.imageBlob) m.imageBlob.catch(() => {});
+  renderModal({ focusHow: true });
+}
+
 function tagTargets(post, platform = 'x') {
   // Read off the finished post, so the directions always match what the post says.
   const seen = new Map();
-  for (const segment of rendered(post, platform).segments) {
+  const m = state.modal;
+  const finished = m && m.post === post ? modalRendered(platform) : rendered(post, platform);
+  for (const segment of finished.segments) {
     if (segment.member && !seen.has(segment.member.id)) seen.set(segment.member.id, segment.member);
   }
   return [...seen.values()];
@@ -517,7 +586,7 @@ function onModalClosed() {
 
 function renderPlatforms() {
   const m = state.modal;
-  const shared = sharedPlatforms(m.post.id);
+  const shared = m.senate ? PLATFORM_ORDER.filter((k) => modalCounted(k)) : sharedPlatforms(m.post.id);
   $('platforms').innerHTML = PLATFORM_ORDER.map((key) => {
     const p = PLATFORMS[key];
     const active = key === m.platform;
@@ -535,7 +604,7 @@ function renderPlatforms() {
 function renderPreview() {
   const m = state.modal;
   const members = tagTargets(m.post, m.platform);
-  const { text, segments } = rendered(m.post, m.platform);
+  const { text, segments } = modalRendered();
   const name = PLATFORMS[m.platform].name;
 
   let meta = '';
@@ -588,7 +657,7 @@ function actionHtml(a, ctx) {
     return `<a class="${cls}" href="${esc(m.post.image)}" download="aim-${esc(m.post.id)}.${esc(ext)}" data-action="download-image">${ICONS.download}<span>${esc(a.label)}</span></a>`;
   }
   if (a.action === 'confirm') {
-    const counted = alreadyShared(m.post.id, m.platform);
+    const counted = modalCounted();
     const ready = m.engaged.has(m.platform);
     if (counted) {
       return `<button type="button" class="${cls}" disabled>${ICONS.check}<span>Counted. Thank you!</span></button>`;
@@ -617,13 +686,23 @@ function renderHow({ focus } = {}) {
   }
 
   if (m.cheer) {
-    const others = PLATFORM_ORDER.filter((k) => !alreadyShared(m.post.id, k) && !(PLATFORMS[k].needsImage && !m.post.image));
+    const others = PLATFORM_ORDER.filter((k) => !modalCounted(k) && !(PLATFORMS[k].needsImage && !m.post.image));
+    // Once the post to the House is shared, offer it for the advocate's priority senators too.
+    const senators = m.senate ? [] : prioritySenators();
+    const senatePost = senators.length ? senatePostFor(m.post, state.posts) : null;
+    const offerSenate = Boolean(senatePost) && !senateShares()[`${senatePost.id}:${m.platform}`];
+    const one = senators.length === 1;
     how.innerHTML = `
       <div class="cheer" id="cheer" tabindex="-1">
         <p class="cheer__emoji" aria-hidden="true">🎉</p>
         <h3 class="cheer__title">Thank you for speaking up!</h3>
         <p class="cheer__text">${esc(m.cheer.message)}</p>
-        <p class="cheer__chip">${chipHtml(m.post.id, true)}</p>
+        ${m.senate ? '' : `<p class="cheer__chip">${chipHtml(m.post.id, true)}</p>`}
+        ${offerSenate ? `<div class="cheer__senate">
+          <h4 class="cheer__sub">Now your ${one ? 'senator' : 'senators'}</h4>
+          <p class="cheer__text">${esc(joinAnd(senators.map(fullTitle)))} ${one ? 'has' : 'have'} a say in the year-end package too. Send them this same post.</p>
+          <button type="button" class="alz-btn alz-btn--donate alz-btn--md" data-senators>Post to my ${one ? 'senator' : 'senators'}</button>
+        </div>` : ''}
         ${others.length ? `
           <h4 class="cheer__sub">Keep the momentum going</h4>
           <p class="cheer__text">Share this same post in one more place:</p>
@@ -636,7 +715,7 @@ function renderHow({ focus } = {}) {
   }
 
   const members = tagTargets(m.post, m.platform);
-  const { text } = rendered(m.post, m.platform);
+  const { text } = modalRendered();
   const result = buildSteps({
     platform: m.platform,
     device: m.device,
@@ -661,7 +740,7 @@ function renderHow({ focus } = {}) {
   }
 
   const done = m.done[m.platform] || new Set();
-  const counted = alreadyShared(m.post.id, m.platform);
+  const counted = modalCounted();
   const steps = result.steps
     .map((s, i) => `
       <li class="step${done.has(i) || (counted && s.final) ? ' is-done' : ''}${s.final ? ' step--final' : ''}" data-step="${i}">
@@ -680,6 +759,7 @@ function renderHow({ focus } = {}) {
       ${toggle}
     </div>
     <p class="how__summary">${esc(p.summary)}</p>
+    ${m.senate ? `<div class="alz-alert alz-alert--info" id="senate-note"><div>This version of the post tags ${esc(joinAnd(m.senate.senators.map(fullTitle)))}.</div></div>` : ''}
     ${counted ? `<div class="alz-alert alz-alert--success"><div>You already shared this post on ${esc(p.name)}. Thank you! Try another platform to reach even more people.</div></div>` : ''}
     <ol class="steps">${steps}</ol>
     <details class="help">
@@ -695,7 +775,7 @@ function renderHow({ focus } = {}) {
 
 function renderModal({ focusHow } = {}) {
   const m = state.modal;
-  $('modal-category').textContent = m.post.category || '';
+  $('modal-category').textContent = m.senate ? `For your ${m.senate.senators.length === 1 ? 'senator' : 'senators'}` : m.post.category || '';
   $('modal-title').textContent = m.post.title;
   renderPlatforms();
   renderPreview();
@@ -808,6 +888,15 @@ function celebrate() {
 async function confirmShare(button) {
   const m = state.modal;
   button.disabled = true;
+  if (m.senate) {
+    // A post to the Senate is remembered in this browser. The share counter counts posts to the House.
+    markSenateShared(m.post.id, m.platform);
+    m.cheer = { message: `Your post to ${joinAnd(m.senate.senators.map(fullTitle))} is on its way. Thank you for going the extra step.` };
+    renderPlatforms();
+    renderHow({ focus: true });
+    celebrate();
+    return;
+  }
   const result = await recordShare(m.post.id, m.platform);
   applyCounts(result);
   m.cheer = { message: thankYou(state.counts[m.post.id] || 1, { local: isLocal() }) };
@@ -826,7 +915,7 @@ async function handleAction(el) {
   const members = membersForPost(m.post);
 
   if (action === 'copy-text') {
-    const { text } = rendered(m.post, m.platform);
+    const { text } = modalRendered();
     const ok = await copyText(text);
     if (ok) {
       flashLabel(el, 'Copied!');
@@ -927,6 +1016,8 @@ function bindEvents() {
     if (card && !t.closest('a, button')) {
       return openModal(card.dataset.open, card.querySelector('[data-open-btn]'));
     }
+
+    if (t.closest('[data-senators]') && state.modal) return postToSenators();
 
     const platform = t.closest('[data-platform]');
     if (platform && state.modal) return selectPlatform(platform.dataset.platform);

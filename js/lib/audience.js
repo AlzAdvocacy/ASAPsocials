@@ -21,6 +21,8 @@ const ASK_TOKEN = /\{\{ask:([^|}]*)\|((?:[^{}]|\{\{[a-z]+\}\})*)\}\}/g;
  *                      and Ranking Members
  *   partyOf            Map of member id -> "R" or "D" for committee members, used
  *                      when the member data does not say which party a member sits with
+ *   prioritySenators   Set of member ids for the senators advocates are also
+ *                      invited to post to, once their post to the House is done
  *   urge               who a representative who is not on a committee is asked
  *                      to urge: { republican, democrat }, each
  *                      { id, role, x?, fb?, ig?, li? } or missing
@@ -45,7 +47,8 @@ export function indexCampaign(campaign) {
     const entry = campaign && campaign.urge && campaign.urge[key];
     if (entry && entry.id && entry.role) urge[key] = entry;
   }
-  return { cosponsors, committeeOf, committeeLeaderOf, leaders, partyOf, urge };
+  const prioritySenators = new Set(((campaign && campaign.prioritySenators) || []).map((m) => m.id));
+  return { cosponsors, committeeOf, committeeLeaderOf, leaders, partyOf, urge, prioritySenators };
 }
 
 /**
@@ -131,6 +134,54 @@ export function houseLeaderFor(rep, index, data) {
 /** True when a post, as worded for this advocate, names the House leader to urge. */
 export function usesHouseLeader(post) {
   return JSON.stringify([post.text, post.textByPlatform || {}]).includes(HOUSE_LEADER_TOKEN);
+}
+
+/**
+ * The advocate's senators who are on the priority list in data/campaign.json,
+ * in the usual order. Empty when neither is, when the advocate has no senators
+ * (D.C. and the territories), or before a ZIP code is entered.
+ */
+export function prioritySenatorsFor(delegation, index) {
+  if (!delegation || !index || !index.prioritySenators) return [];
+  return (delegation.senators || []).filter((senator) => index.prioritySenators.has(senator.id));
+}
+
+/**
+ * A copy of the post that asks directly: every {{ask:A|B}} becomes A, the
+ * wording with no "urge somebody" in it. This is how a post reads when it is
+ * re-aimed at a senator, since the House leaders named in wording B are not
+ * theirs to urge.
+ */
+export function directAsk(post) {
+  const swap = (text) => (typeof text === 'string' ? text.replace(ASK_TOKEN, (_, direct) => direct) : text);
+  const direct = { ...post, text: swap(post.text) };
+  if (post.textByPlatform) {
+    direct.textByPlatform = Object.fromEntries(Object.entries(post.textByPlatform).map(([k, v]) => [k, swap(v)]));
+  }
+  return direct;
+}
+
+/**
+ * The post to offer for an advocate's senators after they share `post`, or
+ * null when there is none.
+ *
+ *   a post for everyone        the same post, asked directly
+ *   a post with "senate": id   the post with that id (a committee post points
+ *                              at the post for everyone on the same subject)
+ *   any other limited post     none (a thank-you for cosponsoring is about the
+ *                              House member)
+ *
+ * A post only qualifies if, asked directly, it names nobody but the members it tags.
+ */
+export function senatePostFor(post, posts) {
+  if (!post) return null;
+  let target = null;
+  if (typeof post.senate === 'string') target = (posts || []).find((p) => p.id === post.senate) || null;
+  else if (!isRestricted(post) && post.senate !== false) target = post;
+  if (!target || isRestricted(target)) return null;
+  const wording = JSON.stringify([directAsk(target).text, directAsk(target).textByPlatform || {}]);
+  if (/\{\{(?!members\}\})/.test(wording)) return null;
+  return target;
 }
 
 /** True when a post is limited to some advocates. */
