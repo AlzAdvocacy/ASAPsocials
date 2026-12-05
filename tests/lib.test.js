@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../js/lib/members.js';
-import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, HOUSE_LEADER_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
+import {
+  renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, HOUSE_LEADER_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT,
+  QUOTE_ROOM, quoteFor, quoteAuthor, xLimitFor, platformsFor, copyTextFor,
+} from '../js/lib/posttext.js';
 import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
 import { postCounter, movementMessage, nextMilestone, thankYou, neverDecrease } from '../js/lib/celebrate.js';
 import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader, houseLeaderFor, usesHouseLeader, prioritySenatorsFor, senateAsksFor, senateWording, directAsk, urgeAsk, senatePostFor, applyRedirects, findHouseMember } from '../js/lib/audience.js';
@@ -652,7 +655,7 @@ test('the shipped data files are consistent', async () => {
       // Wherever a House leader can be named, the post tags them.
       if (houseLeader && !p.textByPlatform) assert.ok(onX.includes(`@${houseLeader.member.x}`), `${p.id} tags ${houseLeader.role} ${houseLeader.member.name} on X`);
       assert.ok(!/\{\{/.test(onX + onSky), `${p.id} has no unfilled token`);
-      assert.ok(xLength(onX) <= 280, `${p.id} is ${xLength(onX)} characters on X`);
+      assert.ok(xLength(onX) <= xLimitFor(p), `${p.id} is ${xLength(onX)} characters on X`);
       assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} is ${blueskyLength(onSky)} characters on Bluesky`);
     }
   }
@@ -718,7 +721,7 @@ test('the shipped data files are consistent', async () => {
         const text = renderPost(tailored, [r], platform, { houseLeader: leader }).text;
         assert.ok(text.includes(want[platform]), `${p.id} for ${r.name} on ${platform} tags ${want[platform]}`);
         assert.ok(!/Scalise/i.test(text) || r.id === 'S001176', `${p.id} for ${r.name} does not name the Majority Leader`);
-        if (platform === 'x') assert.ok(xLength(text) <= 280, `${p.id} for ${r.name} is ${xLength(text)} characters on X`);
+        if (platform === 'x') assert.ok(xLength(text) <= xLimitFor(p), `${p.id} for ${r.name} is ${xLength(text)} characters on X`);
         tagsChecked += 1;
       }
     }
@@ -769,7 +772,7 @@ test('the shipped data files are consistent', async () => {
         const onX = renderPost(wording, ask.senators, 'x', { houseLeader: ask.leader || undefined }).text;
         const onSky = renderPost(wording, ask.senators, 'bluesky', { houseLeader: ask.leader || undefined }).text;
         assert.ok(!/\{\{/.test(onX + onSky), `${p.id} for ${senator.name} leaves no blank`);
-        assert.ok(xLength(onX) <= 280, `${p.id} for ${senator.name} is ${xLength(onX)} characters on X`);
+        assert.ok(xLength(onX) <= xLimitFor(p), `${p.id} for ${senator.name} is ${xLength(onX)} characters on X`);
         assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} for ${senator.name} is over on Bluesky`);
         assert.ok(onX.includes(`@${senator.x}`), `${p.id} tags ${senator.name} on X`);
         // A post that names the leader tags the Chair or Ranking Member. A post
@@ -778,7 +781,9 @@ test('the shipped data files are consistent', async () => {
           assert.ok(onX.includes(`@${ask.leader.member.x}`), `${p.id} for ${senator.name} tags the ${ask.leader.role} on X`);
         } else if (ask.leader) {
           assert.ok(/ask leadership/.test(onX), `${p.id} asks ${senator.name} to ask leadership`);
-          assert.deepEqual(onX.match(/@\w+/g), [`@${senator.x}`], `${p.id} for ${senator.name} tags the senator alone`);
+          // An account written into the wording itself, such as the advocate being quoted, is not a member of Congress.
+          const written = templateFor(p, 'x').match(/@\w+/g) || [];
+          assert.deepEqual(onX.match(/@\w+/g).filter((tag) => !written.includes(tag)), [`@${senator.x}`], `${p.id} for ${senator.name} tags the senator alone`);
         } else {
           assert.ok(!/urge|leadership/i.test(onX), `${p.id} asks ${senator.name} directly`);
         }
@@ -816,7 +821,7 @@ test('the shipped data files are consistent', async () => {
         assert.ok(!/\{\{|Speaker|Jeffries|Neal|Guthrie|Pallone/.test(text), `${p.id} on ${platform} names nobody else`);
         if (platform === 'x') {
           assert.ok(text.includes(`@${there.standIn.x}`), `${p.id} tags ${there.standIn.name} on X`);
-          assert.ok(xLength(text) <= 280, `${p.id} is ${xLength(text)} characters on X`);
+          assert.ok(xLength(text) <= xLimitFor(p), `${p.id} is ${xLength(text)} characters on X`);
         }
         if (platform === 'bluesky') assert.ok(blueskyLength(text) <= BLUESKY_LIMIT, `${p.id} fits Bluesky`);
       }
@@ -828,7 +833,7 @@ test('the shipped data files are consistent', async () => {
   assert.ok(!/"ig":\s*"speakerjohnson"/i.test(JSON.stringify(campaign)));
   // The ask in a post for everyone is one of two kinds. Most name the House
   // leader to urge. The posts added on December 5 say "ask leadership" and tag
-  // the advocate's own member and nobody else.
+  // the advocate's own member and no other member of Congress.
   let memberOnly = 0;
   for (const p of posts) {
     assert.ok(!/urge leadership/.test(JSON.stringify(p)), `${p.id} names the House leader`);
@@ -838,14 +843,15 @@ test('the shipped data files are consistent', async () => {
     memberOnly += 1;
     for (const r of reps) {
       const onX = renderPost(tailorPost(p, r, index), [r], 'x', { houseLeader: null }).text;
-      assert.deepEqual(onX.match(/@\w+/g) || [], r.x ? [`@${r.x}`] : [], `${p.id} for ${r.name} tags their own member alone on X`);
+      const written = templateFor(p, 'x').match(/@\w+/g) || [];
+      assert.deepEqual((onX.match(/@\w+/g) || []).filter((tag) => !written.includes(tag)), r.x ? [`@${r.x}`] : [], `${p.id} for ${r.name} tags their own member alone on X`);
       assert.equal(/ask leadership/.test(onX), !index.leaders.has(r.id), `${p.id} for ${r.name}`);
-      assert.ok(xLength(onX) <= 280, `${p.id} for ${r.name} is ${xLength(onX)} characters on X`);
+      assert.ok(xLength(onX) <= xLimitFor(p), `${p.id} for ${r.name} is ${xLength(onX)} characters on X`);
       const onSky = renderPost(tailorPost(p, r, index), [r], 'bluesky', { houseLeader: null }).text;
       assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} for ${r.name} is ${blueskyLength(onSky)} characters on Bluesky`);
     }
   }
-  assert.equal(memberOnly, 7);
+  assert.equal(memberOnly, 8);
 
   let checked = 0;
   for (let digit = 0; digit < 10; digit++) {
@@ -873,4 +879,68 @@ test('a long post with no leader in it writes a member with no account in short'
   // Where there is room, the name stays in full.
   assert.ok(renderPost({ id: 'short', text: 'Hello {{members}}.' }, [noAccount], 'x').text.includes('Rep. Jonathan L. Jackson'));
   assert.ok(renderPost(post, [noAccount], 'facebook').text.includes('Rep. Jonathan L. Jackson'), 'only X and Bluesky have a limit');
+});
+
+test('a quote post carries the quoted post on X, and only on X', () => {
+  const quote = 'https://x.com/ALZIMPACT/status/2128506612633489701';
+  const post = { id: 'q', text: 'Hello {{members}}.', quote, image: 'a.png' };
+  assert.equal(quoteFor(post, 'x'), quote);
+  for (const platform of ['facebook', 'linkedin', 'instagram', 'bluesky']) assert.equal(quoteFor(post, platform), null, platform);
+  assert.equal(quoteFor({ id: 'plain', text: 'Hi' }, 'x'), null);
+  assert.equal(quoteAuthor(quote), '@ALZIMPACT');
+  assert.equal(quoteAuthor('https://example.com/ALZIMPACT/status/1'), '');
+  // The link opens X with the words and the quoted post's address.
+  const link = new URL(shareUrl('x', 'Hello @RepOne.', quote));
+  assert.equal(link.origin + link.pathname, 'https://x.com/intent/post');
+  assert.equal(link.searchParams.get('text'), 'Hello @RepOne.');
+  assert.equal(link.searchParams.get('url'), quote);
+  assert.ok(!shareUrl('x', 'Hello').includes('url='), 'a plain post has no quoted post');
+  assert.ok(!shareUrl('bluesky', 'Hello', quote).includes('x.com%2FALZIMPACT'), 'only X quotes');
+  // A copied X post ends with the address, so pasting it makes the quote too.
+  assert.equal(copyTextFor(post, 'x', 'Hello @RepOne.'), `Hello @RepOne. ${quote}`);
+  assert.equal(copyTextFor(post, 'facebook', 'Hello Rep. One.'), 'Hello Rep. One.');
+  // The quoted post counts toward the X limit, so the words get less room.
+  assert.equal(xLimitFor(post), 280 - QUOTE_ROOM);
+  assert.equal(xLimitFor({ id: 'plain', text: 'Hi' }), 280);
+  const noAccount = { id: 'N1', name: 'Jonathan L. Jackson', last: 'Jackson', title: 'Rep.' };
+  const long = { id: 'l', quote, text: `${'x'.repeat(225)} {{members}}, thank you.` };
+  const onX = renderPost(long, [noAccount], 'x').text;
+  assert.ok(onX.includes('Rep. Jackson, thank you.') && xLength(onX) <= xLimitFor(long), onX);
+  assert.ok(renderPost({ ...long, quote: undefined }, [noAccount], 'x').text.includes('Rep. Jonathan L. Jackson'), 'without a quote the full name fits');
+  // The directions on X swap the picture steps for a check of the quoted post.
+  const members = [{ id: 'A1', name: 'Jane One', title: 'Rep.', x: 'RepOne' }];
+  for (const device of ['computer', 'phone']) {
+    const titles = buildSteps({ platform: 'x', device, hasImage: false, members, quote: '@ALZIMPACT' }).steps.map((s) => s.title);
+    assert.ok(titles.includes('Check the quoted post'), device);
+    assert.ok(!titles.some((t) => /image|photo/i.test(t)), `${device}: no picture steps`);
+  }
+  assert.ok(buildSteps({ platform: 'x', device: 'computer', hasImage: true, members }).steps.some((s) => s.title === 'Add the image'), 'a plain post keeps its picture steps');
+});
+
+test('a post can be limited to some platforms', () => {
+  assert.deepEqual(platformsFor({ id: 'p', platforms: ['x'] }, PLATFORM_ORDER), ['x']);
+  assert.deepEqual(platformsFor({ id: 'p', platforms: ['bluesky', 'x'] }, PLATFORM_ORDER), ['x', 'bluesky'], 'in the usual order');
+  assert.deepEqual(platformsFor({ id: 'p' }, PLATFORM_ORDER), PLATFORM_ORDER);
+  assert.deepEqual(platformsFor({ id: 'p', platforms: ['nowhere'] }, PLATFORM_ORDER), PLATFORM_ORDER, 'a list with nothing usable in it is ignored');
+});
+
+test('the shipped quote posts are set up for X', async () => {
+  const posts = JSON.parse(await readFile(new URL('../data/posts.json', import.meta.url), 'utf8')).posts;
+  const quotes = posts.filter((p) => p.quote);
+  assert.deepEqual(quotes.map((p) => `${p.id} ${quoteAuthor(p.quote)}`), ['asap-science-forward @ALZIMPACT', 'asap-join-dalma @dalma_riquelme']);
+  for (const p of posts) {
+    if (p.platforms) {
+      assert.ok(Array.isArray(p.platforms) && p.platforms.length && p.platforms.every((k) => PLATFORM_ORDER.includes(k)), `${p.id} names real platforms`);
+    }
+    if (p.quote) assert.ok(platformsFor(p, PLATFORM_ORDER).includes('x'), `${p.id} quotes a post, so it is offered on X`);
+    // A post with no graphic that is not a quote post asks for the advocate's own photo everywhere.
+    if (!p.image && p.quote) assert.deepEqual(p.platforms, ['x'], `${p.id} has no graphic for the other platforms`);
+  }
+  // The post that quotes the AIM video keeps its own wording and graphic everywhere but X.
+  const science = posts.find((p) => p.id === 'asap-science-forward');
+  assert.ok(templateFor(science, 'x').includes('@joannepikedrph'));
+  for (const platform of ['facebook', 'linkedin', 'instagram', 'bluesky']) {
+    assert.ok(!templateFor(science, platform).includes('@joannepikedrph'), platform);
+  }
+  assert.ok(science.image);
 });

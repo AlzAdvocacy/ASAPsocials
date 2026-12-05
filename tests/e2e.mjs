@@ -218,7 +218,7 @@ try {
     // NJ-6: neither. Only the posts for everyone.
     const neither = await shown('07001');
     assert.ok(!neither.ids.some((id) => id.includes('committee') || id.includes('thank')));
-    assert.equal(neither.ids.length, 19);
+    assert.equal(neither.ids.length, 20);
   });
 
   await step('committee posts tag the Chair for Republicans and the Ranking Member for Democrats', async () => {
@@ -404,7 +404,7 @@ try {
     assert.equal(await p.locator('#zip-hero .member').count(), 1);
     assert.doesNotMatch(await clean(p, '#zip-hero'), /vacant|Padilla/);
     // Only the posts for everyone, each asking the senator to urge leadership.
-    assert.equal(await p.locator('.post-card').count(), 19);
+    assert.equal(await p.locator('.post-card').count(), 20);
     assert.match(await clean(p, '[data-open="asap-gap"] .post-card__text'), /@SenAdamSchiff, please urge leadership to include the #ASAPAct in the year-end package/);
     assert.match(await clean(p, '[data-open="asap-gap"] .post-card__badges'), /Tags your senator$/);
     await nowhere(p, 'the library');
@@ -482,6 +482,56 @@ try {
     await fresh.waitForSelector('.steps');
     assert.match(await fresh.textContent('.preview__text'), /@\w+/);
     await fresh.context().close();
+  });
+
+  await step('a quote post opens X with the quoted post, and a post made for X alone offers only X', async () => {
+    // Alaska: Rep. Begich. The post that quotes the AIM video is a quote post on X.
+    const q = await (await browser.newContext()).newPage();
+    await q.goto(`${BASE}/?zip=99501#post=asap-science-forward`);
+    await q.waitForSelector('.steps');
+    assert.equal(await q.locator('#platforms [data-platform]').count(), 5, 'every platform is offered');
+    assert.match(await q.textContent('.preview__text'), /^I join @joannepikedrph .* calling on @repnickbegich to ask leadership to include it/);
+    assert.match(await q.textContent('#preview-quote'), /Quotes a post from @ALZIMPACT/);
+    assert.equal(await q.locator('.preview__image').count(), 0, 'the quoted post takes the place of the graphic');
+    const meta = (await q.textContent('.preview__meta')).trim();
+    assert.match(meta, /^\d+ of 280 characters, counting the quoted post$/);
+    assert.ok(Number(meta.split(' ')[0]) <= 280);
+    const link = new URL(await q.getAttribute('[data-action="open"]', 'href'));
+    assert.equal(link.searchParams.get('url'), 'https://x.com/ALZIMPACT/status/2128506612633489701');
+    assert.match(link.searchParams.get('text'), /@repnickbegich/);
+    assert.ok(!link.searchParams.get('text').includes('x.com'), 'the address is sent on its own');
+    assert.match(await q.textContent('#modal-how'), /Check the quoted post/);
+    assert.equal(await q.locator('#modal-how [data-action="copy-image"], #modal-how [data-action="download-image"]').count(), 0, 'no picture steps on X');
+    // Everywhere else it is an ordinary post with its graphic and no quoted post.
+    await q.click('#tab-facebook');
+    assert.equal(await q.locator('#preview-quote').count(), 0);
+    assert.equal(await q.locator('.preview__image').count(), 1);
+    assert.match(await q.textContent('.preview__text'), /^I.m a proud #ENDALZ advocate/);
+    assert.ok(await q.locator('#modal-how [data-action="download-image"]').count() > 0);
+    await q.click('#tab-bluesky');
+    assert.ok(!(await q.getAttribute('[data-action="open"]', 'href')).includes('ALZIMPACT'), 'Bluesky does not quote');
+    assert.doesNotMatch(await q.textContent('.preview__text'), /joannepikedrph/);
+    await q.context().close();
+
+    // The post that quotes a fellow advocate is written for X alone.
+    const only = await (await browser.newContext()).newPage();
+    await only.goto(`${BASE}/?zip=99501#post=asap-join-dalma`);
+    await only.waitForSelector('.steps');
+    assert.deepEqual(await only.locator('#platforms [data-platform]').evaluateAll((els) => els.map((el) => el.dataset.platform)), ['x']);
+    assert.match(await only.textContent('.preview__text'), /@dalma_riquelme in calling on @repnickbegich to ask leadership to include the #ASAPAct/);
+    assert.match(await only.textContent('#preview-quote'), /Quotes a post from @dalma_riquelme/);
+    assert.equal(new URL(await only.getAttribute('[data-action="open"]', 'href')).searchParams.get('url'), 'https://x.com/dalma_riquelme/status/2127865938481414463');
+    // The library card says what it is before the advocate opens it.
+    const card = only.locator('.post-card[data-open="asap-join-dalma"]');
+    assert.match(await card.textContent(), /X only/);
+    assert.match(await card.locator('.post-card__media').textContent(), /Quote post on X/);
+    // Once shared, no other platform is offered for it.
+    await only.evaluate(() => document.querySelector('[data-action="open"]').addEventListener('click', (e) => e.preventDefault()));
+    await only.click('[data-action="open"]');
+    await only.click('[data-action="confirm"]');
+    await only.waitForSelector('.cheer');
+    assert.equal(await only.locator('.cheer [data-platform]').count(), 0);
+    await only.context().close();
   });
 
   await step('without a shared counter the tool still works, with honest wording', async () => {

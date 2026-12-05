@@ -3,7 +3,7 @@
 
 import { CONFIG } from './config.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
-import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
+import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT, QUOTE_ROOM, quoteFor, quoteAuthor, platformsFor, copyTextFor } from './lib/posttext.js';
 import { indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor, senateAsksFor, senateWording, senatePostFor, applyRedirects, arrangePosts } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps, esc } from './lib/platforms.js';
 import { postCounter, thankYou, neverDecrease } from './lib/celebrate.js';
@@ -502,6 +502,21 @@ function targetLabel(post) {
 function imageSize(post) {
   return { width: Number(post.imageWidth) || 1080, height: Number(post.imageHeight) || 1080 };
 }
+/** The platforms the post in the pop-up is offered on. A quote post made for X alone has only X. */
+function modalPlatforms() {
+  return platformsFor(state.modal.post, PLATFORM_ORDER);
+}
+
+/** The X post the post in the pop-up quotes on a platform, or null. */
+function modalQuote(platform = state.modal.platform) {
+  return quoteFor(state.modal.post, platform);
+}
+
+/** Who a quoted post is from, for the words on the page. */
+function quotedAccount(quote) {
+  return quoteAuthor(quote) || 'another account';
+}
+
 function imageIsSquare(post) {
   const { width, height } = imageSize(post);
   return width === height;
@@ -524,13 +539,16 @@ function renderGrid() {
       const { segments } = rendered(post, 'x');
       const media = post.image
         ? `<img class="post-card__media${imageIsSquare(post) ? '' : ' post-card__media--fit'}" src="${esc(post.image)}" alt="${esc(post.imageAlt || '')}" loading="lazy" width="${imageSize(post).width}" height="${imageSize(post).height}">`
-        : `<div class="post-card__media post-card__media--text">${ICONS.camera}<span>Add your own photo</span><small>A picture of you or your family makes this post yours.</small></div>`;
+        : quoteFor(post, 'x')
+          ? `<div class="post-card__media post-card__media--text">${ICONS.x}<span>Quote post on X</span><small>Your words go on top of a post from ${esc(quotedAccount(quoteFor(post, 'x')))}.</small></div>`
+          : `<div class="post-card__media post-card__media--text">${ICONS.camera}<span>Add your own photo</span><small>A picture of you or your family makes this post yours.</small></div>`;
       return `<article class="alz-card alz-card--hover post-card" data-open="${esc(post.id)}">
         ${media}
         <div class="post-card__body">
           <div class="post-card__badges">
             <span class="alz-badge alz-badge--purple">${esc(post.category || 'Post')}</span>
             <span class="alz-badge alz-badge--neutral">${esc(targetLabel(post))}</span>
+            ${platformsFor(post, PLATFORM_ORDER).length < PLATFORM_ORDER.length ? `<span class="alz-badge alz-badge--neutral" data-only>${esc(platformsFor(post, PLATFORM_ORDER).map((k) => PLATFORMS[k].name).join(', '))} only</span>` : ''}
           </div>
           <h3 class="post-card__title">${esc(post.title)}</h3>
           <p class="post-card__text">${segmentsHtml(segments)}</p>
@@ -580,7 +598,7 @@ function openModal(postId, trigger) {
   }
   state.modal = {
     post,
-    platform: 'x',
+    platform: platformsFor(post, PLATFORM_ORDER)[0],
     device: IS_PHONE ? 'phone' : 'computer',
     done: {},
     engaged: new Set(),
@@ -614,7 +632,7 @@ function onModalClosed() {
 function renderPlatforms() {
   const m = state.modal;
   const shared = m.senate ? PLATFORM_ORDER.filter((k) => modalCounted(k)) : sharedPlatforms(m.post.id);
-  $('platforms').innerHTML = PLATFORM_ORDER.map((key) => {
+  $('platforms').innerHTML = modalPlatforms().map((key) => {
     const p = PLATFORMS[key];
     const active = key === m.platform;
     const done = shared.includes(key);
@@ -635,10 +653,12 @@ function renderPreview() {
   const name = PLATFORMS[m.platform].name;
 
   let meta = '';
+  const quote = modalQuote();
   if (m.platform === 'x') {
-    const length = xLength(text);
+    // The quoted post rides along as a link, which X counts too.
+    const length = xLength(text) + (quote ? QUOTE_ROOM : 0);
     const over = length > X_LIMIT;
-    meta = `<p class="preview__meta${over ? ' is-over' : ''}">${length} of ${X_LIMIT} characters${over ? '. This is over the limit for standard X accounts, so trim a few words before you post.' : ''}</p>`;
+    meta = `<p class="preview__meta${over ? ' is-over' : ''}">${length} of ${X_LIMIT} characters${quote ? ', counting the quoted post' : ''}${over ? '. This is over the limit for standard X accounts, so trim a few words before you post.' : ''}</p>`;
   } else if (m.platform === 'bluesky') {
     const length = blueskyLength(text);
     const over = length > BLUESKY_LIMIT;
@@ -664,7 +684,9 @@ function renderPreview() {
         <span class="preview__who"><strong>Your post on ${esc(name)}</strong><span>Preview</span></span>
       </div>
       <p class="preview__text">${segmentsHtml(segments)}</p>
-      ${m.post.image
+      ${quote
+        ? `<div class="preview__own-photo" id="preview-quote">${ICONS.x}<p><strong>Quotes a post from ${esc(quotedAccount(quote))}.</strong> That post shows under your words on X, so no picture is needed. <a href="${esc(quote)}" target="_blank" rel="noopener noreferrer">See the post</a></p></div>`
+        : m.post.image
         ? `<img class="preview__image" src="${esc(m.post.image)}" alt="${esc(m.post.imageAlt || '')}" width="${imageSize(m.post).width}" height="${imageSize(m.post).height}">`
         : `<div class="preview__own-photo">${ICONS.camera}<p><strong>Add a photo of your own.</strong> This post has no graphic, so a picture of you or your family goes here. The steps show you when to add it.</p></div>`}
     </div>
@@ -677,7 +699,7 @@ function actionHtml(a, ctx) {
   const variant = a.secondary ? 'alz-btn--secondary' : a.action === 'confirm' ? 'alz-btn--donate' : 'alz-btn--primary';
   const cls = `alz-btn ${variant} alz-btn--md step__btn`;
   if (a.action === 'open') {
-    return `<a class="${cls}" href="${esc(shareUrl(m.platform, ctx.text))}" target="_blank" rel="noopener noreferrer" data-action="open">${ICONS.external}<span>${esc(a.label)}</span></a>`;
+    return `<a class="${cls}" href="${esc(shareUrl(m.platform, ctx.text, modalQuote()))}" target="_blank" rel="noopener noreferrer" data-action="open">${ICONS.external}<span>${esc(a.label)}</span></a>`;
   }
   if (a.action === 'download-image') {
     const ext = (m.post.image.split('.').pop() || 'png').toLowerCase();
@@ -713,7 +735,7 @@ function renderHow({ focus } = {}) {
   }
 
   if (m.cheer) {
-    const others = PLATFORM_ORDER.filter((k) => !modalCounted(k) && !(PLATFORMS[k].needsImage && !m.post.image));
+    const others = modalPlatforms().filter((k) => !modalCounted(k) && !(PLATFORMS[k].needsImage && !m.post.image));
     // Once a post is shared, offer it for the advocate's next priority senator.
     const offer = nextSenateOffer();
     const offerSenate = Boolean(offer);
@@ -742,13 +764,16 @@ function renderHow({ focus } = {}) {
 
   const members = tagTargets(m.post, m.platform);
   const { text } = modalRendered();
+  // On X a quote post carries the quoted post where a picture would go.
+  const quote = modalQuote();
   const result = buildSteps({
     platform: m.platform,
     device: m.device,
-    hasImage: Boolean(m.post.image),
+    hasImage: Boolean(m.post.image) && !quote,
     canCopyImage: CAN_COPY_IMAGE,
     members,
     pasteKeys: PASTE_KEYS,
+    quote: quote ? quotedAccount(quote) : '',
   });
 
   const toggle = `
@@ -793,7 +818,7 @@ function renderHow({ focus } = {}) {
       <p>If a new tab did not open, your browser may have blocked it. Allow pop-ups for this page and try again. You can also copy the post and open ${esc(p.name)} yourself.</p>
       <div class="step__actions">
         <button type="button" class="alz-btn alz-btn--secondary alz-btn--sm" data-action="copy-text" data-label="Copy post text" data-help>${ICONS.copy}<span>Copy post text</span></button>
-        ${m.post.image ? `<a class="alz-btn alz-btn--secondary alz-btn--sm" href="${esc(m.post.image)}" download="aim-${esc(m.post.id)}.${esc((m.post.image.split('.').pop() || 'png').toLowerCase())}" data-action="download-image" data-help>${ICONS.download}<span>Download image</span></a>` : ''}
+        ${m.post.image && !quote ? `<a class="alz-btn alz-btn--secondary alz-btn--sm" href="${esc(m.post.image)}" download="aim-${esc(m.post.id)}.${esc((m.post.image.split('.').pop() || 'png').toLowerCase())}" data-action="download-image" data-help>${ICONS.download}<span>Download image</span></a>` : ''}
       </div>
     </details>`;
   if (focus) focusTop($('how-title'));
@@ -942,7 +967,7 @@ async function handleAction(el) {
 
   if (action === 'copy-text') {
     const { text } = modalRendered();
-    const ok = await copyText(text);
+    const ok = await copyText(copyTextFor(state.modal.post, state.modal.platform, text));
     if (ok) {
       flashLabel(el, 'Copied!');
       toast('Copied to your clipboard. Now paste it into your post.');
@@ -1072,13 +1097,14 @@ function bindEvents() {
   $('platforms').addEventListener('keydown', (e) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || !state.modal) return;
     e.preventDefault();
-    const i = PLATFORM_ORDER.indexOf(state.modal.platform);
+    const offered = modalPlatforms();
+    const i = offered.indexOf(state.modal.platform);
     let next = i;
-    if (e.key === 'ArrowRight') next = (i + 1) % PLATFORM_ORDER.length;
-    if (e.key === 'ArrowLeft') next = (i - 1 + PLATFORM_ORDER.length) % PLATFORM_ORDER.length;
+    if (e.key === 'ArrowRight') next = (i + 1) % offered.length;
+    if (e.key === 'ArrowLeft') next = (i - 1 + offered.length) % offered.length;
     if (e.key === 'Home') next = 0;
-    if (e.key === 'End') next = PLATFORM_ORDER.length - 1;
-    selectPlatform(PLATFORM_ORDER[next], { focusTab: true });
+    if (e.key === 'End') next = offered.length - 1;
+    selectPlatform(offered[next], { focusTab: true });
   });
 
   $('post-modal').addEventListener('close', onModalClosed);

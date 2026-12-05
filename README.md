@@ -185,9 +185,37 @@ How the leader is written:
   tags the leader on X and Instagram for every member. The fallback is used
   once, on Bluesky, for Puerto Rico's Resident Commissioner.
 
+### Quote posts on X
+
+Two posts quote another post on X. The advocate's words go on top, and the
+quoted post shows underneath.
+
+| Post | On X it quotes | Other platforms |
+| --- | --- | --- |
+| Science is moving forward | The AIM video with Joanne Pike, from @ALZIMPACT | Its own wording and graphic, no quote |
+| Join a fellow advocate | A post from the advocate @dalma_riquelme | Not offered: it is written for X alone |
+
+- **In `posts.json`** a quote post has `quote`, the address of the post on X.
+  `"platforms": ["x"]` limits a post to X.
+- **How it works.** The "Open X" link carries the address of the quoted post.
+  X adds it to the end of the advocate's post and shows that post underneath.
+  The advocate still clicks Post. Copying the post text on X copies the
+  address too, so a pasted post is also a quote post.
+- **No graphic on X.** The quoted post takes the place of the picture, so the
+  directions leave out the picture steps.
+- **The words are shorter.** The quoted post counts as 24 characters toward
+  the 280, so the words can run to 256. Both posts were trimmed from the
+  December 3 batch to fit: the first leaves off its last sentence, "People
+  should have access to that progress," and the second says "calling on
+  @member" where the batch had "calling on my member of Congress, @member,".
+- **Not tried on a live account.** The link format is the one X documents for
+  its post button, and the tests check the link. Nobody has posted with it
+  from this tool yet, so post one from a real account to see the quote appear.
+
 ### Posts that tag the member alone
 
-Seven posts added on December 5 name no leader. They tag the advocate's own
+Eight posts added on December 5 name no leader: seven for every platform and
+the quote post written for X alone. They tag the advocate's own
 representative and say "leadership": "@RepExample, please ask leadership to
 include the #ASAPAct in the year-end package." They come from the December 3
 batch of posts from Public Policy Marketing & Communications, which asked for
@@ -274,7 +302,7 @@ of their representative, Rep. Jimmy Gomez.
 - **Every post tags the senator alone** and asks him to urge leadership:
   "@SenAdamSchiff, please urge leadership to include the #ASAPAct in the
   year-end package." No leader is named or tagged.
-- **Only the 19 posts for everyone are shown.** The posts written for House
+- **Only the 20 posts for everyone are shown.** The posts written for House
   committee members and for cosponsors do not apply.
 - **It is set in `redirects` in `data/campaign.json`.** Take the entry out and
   the district works like any other again. It also stops by itself if the seat

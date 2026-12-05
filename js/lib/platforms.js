@@ -51,11 +51,16 @@ export const PLATFORMS = {
   },
 };
 
-/** The link behind the "Open ..." button. */
-export function shareUrl(platform, text) {
+/**
+ * The link behind the "Open ..." button.
+ * quote (X only): the address of an X post. X adds it to the end of the post
+ * and shows that post underneath as a quote.
+ */
+export function shareUrl(platform, text, quote) {
   // encodeURIComponent leaves a few characters alone that can still confuse a link.
-  const encoded = encodeURIComponent(text).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-  if (platform === 'x') return `https://x.com/intent/post?text=${encoded}`;
+  const encode = (value) => encodeURIComponent(value).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  const encoded = encode(text);
+  if (platform === 'x') return `https://x.com/intent/post?text=${encoded}${quote ? `&url=${encode(quote)}` : ''}`;
   if (platform === 'linkedin') return `https://www.linkedin.com/feed/?shareActive=true&text=${encoded}`;
   if (platform === 'facebook') return 'https://www.facebook.com/';
   if (platform === 'instagram') return 'https://www.instagram.com/';
@@ -181,6 +186,8 @@ function confirmStep({ phone, tap }) {
  *   canCopyImage  this browser can copy an image to the clipboard
  *   members       the members being tagged
  *   pasteKeys     ["Ctrl", "V"] or ["Command (⌘)", "V"]
+ *   quote         (X only) "@account" when the post quotes a post from that
+ *                 account. The quoted post takes the place of a picture.
  *
  * Returns { available, reason?, steps: [{ title, html, actions?, final? }] }
  */
@@ -193,7 +200,24 @@ export function buildSteps(ctx) {
   const shared = { phone, canCopyImage, tap };
   const steps = [];
 
-  if (platform === 'x') {
+  if (platform === 'x' && ctx.quote) {
+    const who = esc(ctx.quote);
+    steps.push({
+      title: 'Open X with your post already written',
+      html: `${tap} the button below. X opens ${phone ? '' : 'in a new tab '}with your post filled in, including the tags for ${nameList(members)}, and the post from ${who} that you are quoting. If X asks you to log in, log in and your post will be waiting.`,
+      actions: [openAction('x')],
+    });
+    steps.push({
+      title: 'Check the quoted post',
+      html: `The post from ${who} shows under your words. On some phones you see a link at the end of your post instead. Leave the link where it is: X turns it into the quoted post when you post. A quote post needs no picture.`,
+    });
+    steps.push({
+      title: 'Check the tags and post',
+      html: `Each tag starts with @ and shows in blue.${missingHandleNote(members, 'x', 'X')} When it looks right, ${tap.toLowerCase()} <strong>Post</strong>.`,
+    });
+  }
+
+  if (platform === 'x' && !ctx.quote) {
     if (hasImage) steps.push(imageStep(shared));
     steps.push({
       title: 'Open X with your post already written',

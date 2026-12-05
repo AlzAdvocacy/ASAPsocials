@@ -17,6 +17,8 @@
     "{{ask:A|B}}: two wordings of the ask. A is used when the advocate's representative is the Speaker, the House Democratic Leader, or a committee Chair or Ranking Member (the list is in campaign.json). B is used for every other member and before a ZIP code is entered.",
     "{{houseleader}}: inside wording B, the House leader that representative is asked to urge, tagged the same way {{members}} is. A representative on one of the committees in campaign.json is asked to urge that committee's Chair (a Republican) or Ranking Member (a Democrat). Any other Republican is asked to urge the Speaker, and any other Democrat the Minority Leader, who are set under urge in campaign.json. Before a ZIP code is entered it shows as [House leadership], and when there is nobody to name it reads leadership.",
     "Tagging the member alone: to have a post tag the advocate's own member and nobody else, write wording B without {{houseleader}}, for example {{ask:please include|please ask leadership to include}}. The post then says leadership and names no leader.",
+    "quote (optional): the address of a post on X, for example https://x.com/ALZIMPACT/status/123. On X the advocate's post is then a quote post: that post shows under their words, and no graphic is added. Write the X wording under textByPlatform x and keep it short, because the quoted post counts as 24 characters toward the 280. Other platforms cannot quote a post from X, so they use their own wording and the graphic as usual.",
+    "platforms (optional): the platforms a post is offered on, for example [\"x\"] for a quote post written for X alone. Leave it out to offer the post everywhere.",
     "senate (optional): which post is offered for the advocate's priority senators after this one is shared. Leave it out on a post for everyone: the same post is offered, tagging the senators. A senator on the committee is asked to urge its Chair or Ranking Member (wording B, with that leader where {{houseleader}} is), and the Chair and Ranking Member themselves are asked directly (wording A). On a committee post, put the id of the post for everyone on the same subject. A post that is limited to some advocates and has no senate entry is not offered for senators. The priority senators are the Senate committee listed in campaign.json."
   ],
   "posts": [
@@ -235,10 +237,12 @@
       "title": "Science is moving forward",
       "text": "I’m a proud #ENDALZ advocate, and I’m asking Congress to include the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. Alzheimer’s science is moving forward. People should have access to that progress. {{members}}, {{ask:please include|please ask leadership to include}} this bill. #ASAPAct",
       "textByPlatform": {
-        "x": "I’m a proud #ENDALZ advocate asking Congress to include the bipartisan #ASAPAct in the year-end package. Alzheimer’s science is moving forward. People should have access to that progress. {{members}}, {{ask:please include|please ask leadership to include}} it.",
+        "x": "I join @joannepikedrph in urging Congress to pass the bipartisan #ASAPAct. As an #ENDALZ advocate, I’m calling on {{members}} to {{ask:include it|ask leadership to include it}} in the year-end package. Alzheimer’s science is moving forward.",
+        "bluesky": "I’m a proud #ENDALZ advocate asking Congress to include the bipartisan #ASAPAct in the year-end package. Alzheimer’s science is moving forward. People should have access to that progress. {{members}}, {{ask:please include|please ask leadership to include}} it.",
         "linkedin": "As an #ENDALZ advocate, I’m asking Congress to include the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. Alzheimer’s science is moving forward. People should have access to that progress. {{members}}, {{ask:please include|please ask leadership to include}} this bill. #ASAPAct"
       },
       "targets": "house",
+      "quote": "https://x.com/ALZIMPACT/status/2128506612633489701",
       "image": "assets/posts/asap-keep-momentum.png",
       "imageWidth": 1080,
       "imageHeight": 1319,
@@ -329,6 +333,15 @@
       "imageWidth": 1080,
       "imageHeight": 1319,
       "imageAlt": "A row of swinging spheres, one raised and about to strike the rest. Keep the momentum going... Let’s pass ASAP! Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
+    },
+    {
+      "id": "asap-join-dalma",
+      "category": "Take action",
+      "title": "Join a fellow advocate",
+      "text": "I’m proud to join my fellow #ENDALZ advocate @dalma_riquelme in calling on {{members}} to {{ask:include|ask leadership to include}} the #ASAPAct in the year-end package. This bipartisan bill would benefit millions of Americans facing Alzheimer’s and other dementia.",
+      "targets": "house",
+      "quote": "https://x.com/dalma_riquelme/status/2127865938481414463",
+      "platforms": ["x"]
     }
   ]
 }

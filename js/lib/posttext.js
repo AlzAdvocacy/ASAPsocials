@@ -13,6 +13,45 @@ export const HOUSE_LEADER_PLACEHOLDER = '[House leadership]';
 export const HOUSE_LEADER_FALLBACK = 'leadership';
 export const X_LIMIT = 280;
 export const BLUESKY_LIMIT = 300;
+// A quoted post rides along as a link at the end of the post. X counts any
+// link as 23 characters, and there is a space before it.
+export const QUOTE_ROOM = 24;
+
+/**
+ * The address of the X post this post quotes on a platform, or null.
+ * A post with "quote" in posts.json is shared on X as a quote post. No other
+ * platform can quote a post from X, so everywhere else this is null.
+ */
+export function quoteFor(post, platform) {
+  return platform === 'x' && post && typeof post.quote === 'string' && post.quote ? post.quote : null;
+}
+
+/** "@ALZIMPACT" for https://x.com/ALZIMPACT/status/123, or '' when the address is not an X post. */
+export function quoteAuthor(url) {
+  const found = /^https:\/\/(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/\d+/.exec(String(url || ''));
+  return found ? `@${found[1]}` : '';
+}
+
+/** How long the words of a post can be on X: the limit, less the room a quoted post takes. */
+export function xLimitFor(post) {
+  return X_LIMIT - (quoteFor(post, 'x') ? QUOTE_ROOM : 0);
+}
+
+/**
+ * The platforms a post is offered on, in the usual order. A post with
+ * "platforms" in posts.json is offered only on those; every other post is
+ * offered everywhere.
+ */
+export function platformsFor(post, all) {
+  const only = post && Array.isArray(post.platforms) ? all.filter((key) => post.platforms.includes(key)) : [];
+  return only.length ? only : all;
+}
+
+/** The text to copy for a platform: the post, with the quoted post's address after it on X. */
+export function copyTextFor(post, platform, text) {
+  const quote = quoteFor(post, platform);
+  return quote ? `${text} ${quote}` : text;
+}
 
 /**
  * How one member appears in the post on one platform.
@@ -75,7 +114,7 @@ export function renderPost(post, members, platform, extras = {}) {
   //      because no account is on file: "Rep. Smith" for "Rep. Christopher H. Smith"
   //   4. as a last resort the leader is left out and the post says "leadership"
   // A post that names no leader goes straight to step 3.
-  const tooLong = (built) => (platform === 'x' && xLength(built.text) > X_LIMIT)
+  const tooLong = (built) => (platform === 'x' && xLength(built.text) > xLimitFor(post))
     || (platform === 'bluesky' && blueskyLength(built.text) > BLUESKY_LIMIT);
   if (!tooLong(full)) return full;
   for (const [leaderForm, shortNames] of (extras.houseLeader ? [['short', false], ['short', true]] : [['full', true]])) {
