@@ -126,15 +126,6 @@
       "imageAlt": "Hourglass illustration on purple: Time is running out. 70% of voters say it's important for Congress to pass the ASAP Act before the end of the year."
     },
     {
-      "id": "asap-idea",
-      "category": "Take action",
-      "title": "Lead with the idea",
-      "text": "This is a mammogram moment for Alzheimer’s. A simple blood test can detect it before symptoms appear. {{members}}, help make sure Medicare can cover it. {{ask:Include|Please urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
-      "targets": "house",
-      "image": "assets/posts/asap-idea.png",
-      "imageAlt": "Timeline titled Catch it earlier: a blood test can detect Alzheimer's before symptoms appear, giving families more time, but too often diagnosis comes later, if at all. Include the ASAP Act in the year-end package now."
-    },
-    {
       "id": "asap-momentum",
       "category": "Take action",
       "title": "Lead with the momentum",

@@ -249,7 +249,7 @@ of their representative, Rep. Jimmy Gomez.
 - **Every post tags the senator alone** and asks him to urge leadership:
   "@SenAdamSchiff, please urge leadership to include the #ASAPAct in the
   year-end package." No leader is named or tagged.
-- **Only the 13 posts for everyone are shown.** The posts written for House
+- **Only the 12 posts for everyone are shown.** The posts written for House
   committee members and for cosponsors do not apply.
 - **It is set in `redirects` in `data/campaign.json`.** Take the entry out and
   the district works like any other again. It also stops by itself if the seat
