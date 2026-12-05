@@ -16,6 +16,7 @@
     "{{leader}}: in a committee post, this becomes the committee's Chair (when the advocate's representative is a Republican) or Ranking Member (when they are a Democrat), tagged the same way {{members}} is.",
     "{{ask:A|B}}: two wordings of the ask. A is used when the advocate's representative is the Speaker, the House Democratic Leader, or a committee Chair or Ranking Member (the list is in campaign.json). B is used for every other member and before a ZIP code is entered.",
     "{{houseleader}}: inside wording B, the House leader that representative is asked to urge, tagged the same way {{members}} is. A representative on one of the committees in campaign.json is asked to urge that committee's Chair (a Republican) or Ranking Member (a Democrat). Any other Republican is asked to urge the Speaker, and any other Democrat the Minority Leader, who are set under urge in campaign.json. Before a ZIP code is entered it shows as [House leadership], and when there is nobody to name it reads leadership.",
+    "Tagging the member alone: to have a post tag the advocate's own member and nobody else, write wording B without {{houseleader}}, for example {{ask:please include|please ask leadership to include}}. The post then says leadership and names no leader.",
     "senate (optional): which post is offered for the advocate's priority senators after this one is shared. Leave it out on a post for everyone: the same post is offered, tagging the senators. A senator on the committee is asked to urge its Chair or Ranking Member (wording B, with that leader where {{houseleader}} is), and the Chair and Ranking Member themselves are asked directly (wording A). On a committee post, put the id of the post for everyone on the same subject. A post that is limited to some advocates and has no senate entry is not offered for senators. The priority senators are the Senate committee listed in campaign.json."
   ],
   "posts": [
@@ -227,6 +228,107 @@
       "targets": "house",
       "image": "assets/posts/asap-caregiving-work.png",
       "imageAlt": "Sticky notes labeled Work, Kids and Mom. Career. Kids. An aging parent. Nearly 13 million Americans provide unpaid care for people living with dementia. Include the ASAP Act in the year-end package now."
+    },
+    {
+      "id": "asap-science-forward",
+      "category": "Take action",
+      "title": "Science is moving forward",
+      "text": "I’m a proud #ENDALZ advocate, and I’m asking Congress to include the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. Alzheimer’s science is moving forward. People should have access to that progress. {{members}}, {{ask:please include|please ask leadership to include}} this bill. #ASAPAct",
+      "textByPlatform": {
+        "x": "I’m a proud #ENDALZ advocate asking Congress to include the bipartisan #ASAPAct in the year-end package. Alzheimer’s science is moving forward. People should have access to that progress. {{members}}, {{ask:please include|please ask leadership to include}} it.",
+        "linkedin": "As an #ENDALZ advocate, I’m asking Congress to include the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. Alzheimer’s science is moving forward. People should have access to that progress. {{members}}, {{ask:please include|please ask leadership to include}} this bill. #ASAPAct"
+      },
+      "targets": "house",
+      "image": "assets/posts/asap-keep-momentum.png",
+      "imageWidth": 1080,
+      "imageHeight": 1319,
+      "imageAlt": "A row of swinging spheres, one raised and about to strike the rest. Keep the momentum going... Let’s pass ASAP! Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
+    },
+    {
+      "id": "asap-congress-deciding",
+      "category": "Take action",
+      "title": "Congress is deciding",
+      "text": "Congress is deciding which bills to pass before the end of the year. {{members}}, {{ask:please include|please ask leadership to include}} the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package so Medicare can cover routine Alzheimer’s blood tests. #ASAPAct #ENDALZ",
+      "textByPlatform": {
+        "x": "Congress is deciding what goes into the year-end package. {{members}}, {{ask:please include|please ask leadership to include}} the bipartisan #ASAPAct so Medicare has the authority to cover routine Alzheimer’s blood tests. #ENDALZ",
+        "bluesky": "Congress is deciding which bills to pass before the end of the year. {{members}}, {{ask:please include|please ask leadership to include}} the bipartisan #ASAPAct in the year-end package so Medicare can cover routine Alzheimer’s blood tests. #ENDALZ"
+      },
+      "targets": "house",
+      "image": "assets/posts/asap-year-end-calendar.png",
+      "imageWidth": 1080,
+      "imageHeight": 1319,
+      "imageAlt": "A wall calendar for December 2026 with the 11th circled. Include the ASAP Act in the year-end package. Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
+    },
+    {
+      "id": "asap-mammogram-coverage",
+      "category": "Take action",
+      "title": "A mammogram moment for Alzheimer’s",
+      "text": "When Congress enabled Medicare coverage for routine mammograms, screening rates soared and breast cancer deaths dropped significantly. This is a “mammogram moment” for Alzheimer’s. {{members}}, {{ask:please include|please ask leadership to include}} the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. #ASAPAct",
+      "textByPlatform": {
+        "x": "When Congress enabled Medicare coverage for routine mammograms, screening rates soared and breast cancer deaths dropped significantly. It’s time for a “mammogram moment” for Alzheimer’s. {{members}}, {{ask:please include|please ask leadership to include}} the #ASAPAct in the year-end package."
+      },
+      "targets": "house",
+      "image": "assets/posts/asap-december-11.png",
+      "imageWidth": 1080,
+      "imageHeight": 1319,
+      "imageAlt": "A tear-off calendar page reading December 11. Include the ASAP Act in the year-end package. Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
+    },
+    {
+      "id": "asap-simple-test",
+      "category": "Take action",
+      "title": "9 in 10 want a simple test",
+      "text": "More than 9 in 10 Americans say they would want a simple test for Alzheimer’s. The bipartisan Alzheimer’s Screening and Prevention (ASAP) Act gives Medicare the authority to cover routine Alzheimer’s blood tests. {{members}}, {{ask:please include|please ask leadership to include}} it in the year-end package. #ASAPAct #ENDALZ",
+      "textByPlatform": {
+        "x": "More than 9 in 10 Americans say they would want a simple test for Alzheimer’s. {{members}}, {{ask:please include|please ask leadership to include}} the #ASAPAct in the year-end package so Medicare has the authority to cover routine blood tests. #ENDALZ",
+        "linkedin": "More than 9 in 10 Americans say they would want a simple test for Alzheimer’s, and early knowledge gives families #MoreTime to plan and seek support. {{members}}, {{ask:please include|please ask leadership to include}} the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. #ASAPAct #ENDALZ"
+      },
+      "targets": "house",
+      "image": "assets/posts/asap-finish-line.png",
+      "imageWidth": 1080,
+      "imageHeight": 1319,
+      "imageAlt": "A checkered finish line banner over a track. Get ASAP across the finish line. Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
+    },
+    {
+      "id": "asap-more-time",
+      "category": "Take action",
+      "title": "More time for families",
+      "text": "Early knowledge gives families #MoreTime to understand a diagnosis, begin treatment, plan ahead and seek support when it matters most. {{members}}, {{ask:please include|please ask leadership to include}} the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. #ASAPAct #ENDALZ",
+      "textByPlatform": {
+        "x": "Early detection gives families #MoreTime to understand a diagnosis, begin treatment, plan ahead and seek support. {{members}}, {{ask:please include|please ask leadership to include}} the #ASAPAct in the year-end package so more people benefit. #ENDALZ"
+      },
+      "targets": "house",
+      "image": "assets/posts/asap-still-time.png",
+      "imageWidth": 1080,
+      "imageHeight": 1319,
+      "imageAlt": "An hourglass with sand still running. There’s still time to pass ASAP. Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
+    },
+    {
+      "id": "asap-undiagnosed",
+      "category": "Take action",
+      "title": "Most are never diagnosed",
+      "text": "Fewer than 10% of people living with mild cognitive impairment ever receive a diagnosis, meaning most are not identified early enough to benefit from today’s FDA-approved treatments. {{members}}, {{ask:please include|please ask leadership to include}} the bipartisan Alzheimer’s Screening and Prevention (ASAP) Act in the year-end package. #ASAPAct #ENDALZ",
+      "textByPlatform": {
+        "x": "Fewer than 10% of people living with mild cognitive impairment ever receive a diagnosis, meaning most are not identified early enough to benefit from today’s FDA-approved treatments. {{members}}, {{ask:please include|please ask leadership to include}} the #ASAPAct in the year-end package."
+      },
+      "targets": "house",
+      "image": "assets/posts/asap-still-time.png",
+      "imageWidth": 1080,
+      "imageHeight": 1319,
+      "imageAlt": "An hourglass with sand still running. There’s still time to pass ASAP. Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
+    },
+    {
+      "id": "asap-proven-model",
+      "category": "Take action",
+      "title": "A proven model",
+      "text": "Congress just applied a proven model to cancer, creating a pathway for Medicare to cover blood-based screening tests. The bipartisan Alzheimer’s Screening and Prevention (ASAP) Act uses the same approach for Alzheimer’s, without mandating coverage. {{members}}, {{ask:please include|please ask leadership to include}} it in the year-end package. #ASAPAct",
+      "textByPlatform": {
+        "x": "Congress just applied a proven model to cancer, creating a pathway for Medicare to cover blood-based screening tests. The #ASAPAct uses the same approach for Alzheimer’s, without mandating coverage. {{members}}, {{ask:please include|please ask leadership to include}} it in the year-end package."
+      },
+      "targets": "house",
+      "image": "assets/posts/asap-keep-momentum.png",
+      "imageWidth": 1080,
+      "imageHeight": 1319,
+      "imageAlt": "A row of swinging spheres, one raised and about to strike the rest. Keep the momentum going... Let’s pass ASAP! Support the Alzheimer’s Screening and Prevention Act. Alzheimer’s Impact Movement, Alzheimer’s Association."
     }
   ]
 }

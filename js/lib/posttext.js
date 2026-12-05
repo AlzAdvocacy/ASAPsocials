@@ -67,7 +67,6 @@ export function blueskyLength(text) {
  */
 export function renderPost(post, members, platform, extras = {}) {
   const full = buildPost(post, members, platform, extras, 'full', false);
-  if (!extras.houseLeader) return full;
   // X and Bluesky posts have a length limit. Naming the House leader makes a
   // post longer, so room is made for the tag one step at a time:
   //   1. the leader in full: "Minority Leader @RepJeffries"
@@ -75,10 +74,11 @@ export function renderPost(post, members, platform, extras = {}) {
   //   3. also the advocate's own members in short, where a name is written out
   //      because no account is on file: "Rep. Smith" for "Rep. Christopher H. Smith"
   //   4. as a last resort the leader is left out and the post says "leadership"
+  // A post that names no leader goes straight to step 3.
   const tooLong = (built) => (platform === 'x' && xLength(built.text) > X_LIMIT)
     || (platform === 'bluesky' && blueskyLength(built.text) > BLUESKY_LIMIT);
   if (!tooLong(full)) return full;
-  for (const [leaderForm, shortNames] of [['short', false], ['short', true]]) {
+  for (const [leaderForm, shortNames] of (extras.houseLeader ? [['short', false], ['short', true]] : [['full', true]])) {
     const built = buildPost(post, members, platform, extras, leaderForm, shortNames);
     if (!tooLong(built)) return built;
   }

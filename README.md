@@ -185,6 +185,31 @@ How the leader is written:
   tags the leader on X and Instagram for every member. The fallback is used
   once, on Bluesky, for Puerto Rico's Resident Commissioner.
 
+### Posts that tag the member alone
+
+Seven posts added on December 5 name no leader. They tag the advocate's own
+representative and say "leadership": "@RepExample, please ask leadership to
+include the #ASAPAct in the year-end package." They come from the December 3
+batch of posts from Public Policy Marketing & Communications, which asked for
+options that tag one member only.
+
+- **In `posts.json`** their wording B has no `{{houseleader}}`:
+  `{{ask:please include|please ask leadership to include}}`.
+- **The 6 leaders are still asked directly** (wording A), so nobody is asked
+  to go to themselves.
+- **For a Senate Finance senator** the same post tags the senator alone and
+  says "ask leadership". The Chair and the Ranking Member are asked directly.
+- **The wording differs by platform**, as the batch was written: Facebook and
+  Instagram use `text`, and X, LinkedIn and Bluesky use `textByPlatform` where
+  the batch gave one. Two of the seven were written for LinkedIn only; their X
+  and Bluesky wording is the same sentences with "#ASAPAct" in place of the
+  bill's full name, so they fit.
+- **Their graphics are taller than square** (1080 x 1319), so each entry
+  carries `imageWidth` and `imageHeight`.
+- **A long name is shortened here too.** Where a representative is written out
+  by name because no account is on file and the post would run over the X or
+  Bluesky limit, the name is shortened ("Rep. Jackson").
+
 Things to confirm:
 
 - **The accounts.** The posts tag these, and they are written into `urge` in
@@ -249,7 +274,7 @@ of their representative, Rep. Jimmy Gomez.
 - **Every post tags the senator alone** and asks him to urge leadership:
   "@SenAdamSchiff, please urge leadership to include the #ASAPAct in the
   year-end package." No leader is named or tagged.
-- **Only the 12 posts for everyone are shown.** The posts written for House
+- **Only the 19 posts for everyone are shown.** The posts written for House
   committee members and for cosponsors do not apply.
 - **It is set in `redirects` in `data/campaign.json`.** Take the entry out and
   the district works like any other again. It also stops by itself if the seat

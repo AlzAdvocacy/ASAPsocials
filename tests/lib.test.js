@@ -772,9 +772,18 @@ test('the shipped data files are consistent', async () => {
         assert.ok(xLength(onX) <= 280, `${p.id} for ${senator.name} is ${xLength(onX)} characters on X`);
         assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} for ${senator.name} is over on Bluesky`);
         assert.ok(onX.includes(`@${senator.x}`), `${p.id} tags ${senator.name} on X`);
-        if (ask.leader) assert.ok(onX.includes(`@${ask.leader.member.x}`), `${p.id} for ${senator.name} tags the ${ask.leader.role} on X`);
-        else assert.ok(!/urge/i.test(onX), `${p.id} asks ${senator.name} directly`);
-        assert.ok(!/Speaker|Jeffries|Guthrie|Pallone|leadership/.test(onX), `${p.id} for ${senator.name} names no House leader`);
+        // A post that names the leader tags the Chair or Ranking Member. A post
+        // that says "leadership" tags the senator and nobody else.
+        if (ask.leader && usesHouseLeader(p)) {
+          assert.ok(onX.includes(`@${ask.leader.member.x}`), `${p.id} for ${senator.name} tags the ${ask.leader.role} on X`);
+        } else if (ask.leader) {
+          assert.ok(/ask leadership/.test(onX), `${p.id} asks ${senator.name} to ask leadership`);
+          assert.deepEqual(onX.match(/@\w+/g), [`@${senator.x}`], `${p.id} for ${senator.name} tags the senator alone`);
+        } else {
+          assert.ok(!/urge|leadership/i.test(onX), `${p.id} asks ${senator.name} directly`);
+        }
+        assert.ok(!/Speaker|Jeffries|Guthrie|Pallone/.test(onX), `${p.id} for ${senator.name} names no House leader`);
+        assert.ok(!usesHouseLeader(p) || !/leadership/.test(onX), `${p.id} for ${senator.name} names the leader to urge`);
         senatePosts += 1;
       }
     }
@@ -803,7 +812,7 @@ test('the shipped data files are consistent', async () => {
       for (const platform of ['x', 'instagram', 'facebook', 'bluesky']) {
         const text = renderPost(tailorPost(p, there.rep, index), targetMembers(there, p.targets), platform, { houseLeader: null }).text;
         assert.ok(!text.includes(seat.last) && !text.includes(seat.x), `${p.id} on ${platform} does not name ${seat.name}`);
-        assert.ok(/urge leadership/i.test(text), `${p.id} on ${platform} asks the senator to urge leadership`);
+        assert.ok(/(urge|ask) leadership/i.test(text), `${p.id} on ${platform} asks the senator to go to leadership`);
         assert.ok(!/\{\{|Speaker|Jeffries|Neal|Guthrie|Pallone/.test(text), `${p.id} on ${platform} names nobody else`);
         if (platform === 'x') {
           assert.ok(text.includes(`@${there.standIn.x}`), `${p.id} tags ${there.standIn.name} on X`);
@@ -817,11 +826,26 @@ test('the shipped data files are consistent', async () => {
 
   // The Instagram account speakerjohnson belongs to somebody else.
   assert.ok(!/"ig":\s*"speakerjohnson"/i.test(JSON.stringify(campaign)));
-  // The ask in the posts for everyone names the House leader, not "leadership".
+  // The ask in a post for everyone is one of two kinds. Most name the House
+  // leader to urge. The posts added on December 5 say "ask leadership" and tag
+  // the advocate's own member and nobody else.
+  let memberOnly = 0;
   for (const p of posts) {
     assert.ok(!/urge leadership/.test(JSON.stringify(p)), `${p.id} names the House leader`);
-    if (!p.audience) assert.ok(usesHouseLeader(p), `${p.id} names the House leader`);
+    if (p.audience) continue;
+    if (usesHouseLeader(p)) continue;
+    assert.ok(/\|[^|}]*ask leadership[^|}]*\}\}/.test(p.text), `${p.id} names the House leader or says "ask leadership"`);
+    memberOnly += 1;
+    for (const r of reps) {
+      const onX = renderPost(tailorPost(p, r, index), [r], 'x', { houseLeader: null }).text;
+      assert.deepEqual(onX.match(/@\w+/g) || [], r.x ? [`@${r.x}`] : [], `${p.id} for ${r.name} tags their own member alone on X`);
+      assert.equal(/ask leadership/.test(onX), !index.leaders.has(r.id), `${p.id} for ${r.name}`);
+      assert.ok(xLength(onX) <= 280, `${p.id} for ${r.name} is ${xLength(onX)} characters on X`);
+      const onSky = renderPost(tailorPost(p, r, index), [r], 'bluesky', { houseLeader: null }).text;
+      assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} for ${r.name} is ${blueskyLength(onSky)} characters on Bluesky`);
+    }
   }
+  assert.equal(memberOnly, 7);
 
   let checked = 0;
   for (let digit = 0; digit < 10; digit++) {
@@ -837,4 +861,16 @@ test('the shipped data files are consistent', async () => {
     }
   }
   assert.ok(checked > 30000);
+});
+
+test('a long post with no leader in it writes a member with no account in short', () => {
+  const noAccount = { id: 'N1', name: 'Jonathan L. Jackson', last: 'Jackson', title: 'Rep.' };
+  const filler = 'x'.repeat(240);
+  const post = { id: 'long', text: `${filler} {{members}}, please ask leadership.` };
+  const onX = renderPost(post, [noAccount], 'x').text;
+  assert.ok(onX.includes('Rep. Jackson, please ask leadership.') && !onX.includes('Jonathan'));
+  assert.ok(xLength(onX) <= 280);
+  // Where there is room, the name stays in full.
+  assert.ok(renderPost({ id: 'short', text: 'Hello {{members}}.' }, [noAccount], 'x').text.includes('Rep. Jonathan L. Jackson'));
+  assert.ok(renderPost(post, [noAccount], 'facebook').text.includes('Rep. Jonathan L. Jackson'), 'only X and Bluesky have a limit');
 });

@@ -218,7 +218,7 @@ try {
     // NJ-6: neither. Only the posts for everyone.
     const neither = await shown('07001');
     assert.ok(!neither.ids.some((id) => id.includes('committee') || id.includes('thank')));
-    assert.equal(neither.ids.length, 12);
+    assert.equal(neither.ids.length, 19);
   });
 
   await step('committee posts tag the Chair for Republicans and the Ranking Member for Democrats', async () => {
@@ -404,7 +404,7 @@ try {
     assert.equal(await p.locator('#zip-hero .member').count(), 1);
     assert.doesNotMatch(await clean(p, '#zip-hero'), /vacant|Padilla/);
     // Only the posts for everyone, each asking the senator to urge leadership.
-    assert.equal(await p.locator('.post-card').count(), 12);
+    assert.equal(await p.locator('.post-card').count(), 19);
     assert.match(await clean(p, '[data-open="asap-gap"] .post-card__text'), /@SenAdamSchiff, please urge leadership to include the #ASAPAct in the year-end package/);
     assert.match(await clean(p, '[data-open="asap-gap"] .post-card__badges'), /Tags your senator$/);
     await nowhere(p, 'the library');
