@@ -187,20 +187,6 @@
       "imageAlt": "Diagram titled The same path Congress used for cancer screening: the MCED Act for blood-based cancer screening and the ASAP Act for blood tests that detect Alzheimer's before symptoms appear both lead to Medicare's existing evidence-based process. Include the ASAP Act in the year-end package now."
     },
     {
-      "id": "asap-mammogram-moment",
-      "category": "Take action",
-      "title": "Mammogram moment",
-      "text": "When Congress enabled Medicare coverage of routine mammograms, screening rates soared and breast cancer deaths dropped significantly. Alzheimer’s deserves that same moment.\n\nA simple blood test can now detect Alzheimer’s before symptoms appear. The ASAP Act would create a pathway for Medicare to cover it, and 89% of midterm voters support the bill.\n\n{{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
-      "textByPlatform": {
-        "x": "When Congress enabled Medicare coverage of routine mammograms, screening rates soared and breast cancer deaths dropped significantly. Alzheimer’s deserves that same moment. {{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct in the year-end package."
-      },
-      "targets": "house",
-      "image": "assets/posts/asap-mammogram-moment.png",
-      "imageAlt": "Illustration of a blood test vial labeled ASAP: A simple blood test can detect Alzheimer's before symptoms appear. Its moment is now.",
-      "imageWidth": 1080,
-      "imageHeight": 1350
-    },
-    {
       "id": "asap-caregivers",
       "category": "Take action",
       "title": "Lead with caregivers",

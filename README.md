@@ -180,7 +180,7 @@ How the leader is written:
   and the tag kept ("please urge @RepJeffries to"). If it still does not fit,
   a representative who is written out by name because no account is on file is
   shortened too ("Rep. Smith"). Only if that fails does the post fall back to
-  "urge leadership". Today the role is dropped on X for 3 of the longer posts,
+  "urge leadership". Today the role is dropped on X for 2 of the longer posts,
   names are shortened for 6 members with no X handle on file, and every post
   tags the leader on X and Instagram for every member. The fallback is used
   once, on Bluesky, for Puerto Rico's Resident Commissioner.
@@ -249,7 +249,7 @@ of their representative, Rep. Jimmy Gomez.
 - **Every post tags the senator alone** and asks him to urge leadership:
   "@SenAdamSchiff, please urge leadership to include the #ASAPAct in the
   year-end package." No leader is named or tagged.
-- **Only the 14 posts for everyone are shown.** The posts written for House
+- **Only the 13 posts for everyone are shown.** The posts written for House
   committee members and for cosponsors do not apply.
 - **It is set in `redirects` in `data/campaign.json`.** Take the entry out and
   the district works like any other again. It also stops by itself if the seat
