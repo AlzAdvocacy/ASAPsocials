@@ -5,8 +5,9 @@ advocates. An advocate enters a ZIP code, picks a post, and gets that post with
 their own members of Congress tagged, plus step-by-step directions for X,
 Facebook, LinkedIn, Instagram or Bluesky. A counter celebrates every share.
 
-The posts are the ASAP Act year-end package posts from the November 2026 social
-media post draft, and each one tags the advocate's House member. Each post has
+The posts are the ASAP Act posts from the November 2026 social media post
+draft, reworded in December 2026 to ask members to help get ASAP across the
+finish line in place of the year-end package, and each one tags the advocate's House member. Each post has
 its graphic from the November 2026 set, except the 2 personal story posts, which
 are text only. The copy and the graphics are both still marked as drafts for
 review. The `placeholder-*.png` files in `assets/posts/` are no longer used.
@@ -154,11 +155,11 @@ representative is asked to urge:
 
 | The advocate's representative is | The post asks them to |
 | --- | --- |
-| The Speaker, the House Democratic Leader, or a Chair or Ranking Member of Energy & Commerce or Ways & Means | Wording A: include the ASAP Act in the year-end package |
-| A Republican on Energy & Commerce or Ways & Means | Wording B: urge that committee's Chair, as in "please urge Chair @RepGuthrie to include" |
-| A Democrat on Energy & Commerce or Ways & Means | Wording B: urge that committee's Ranking Member, as in "please urge Ranking Member @FrankPallone to include" |
-| A Republican who is not on either committee | Wording B: urge the Speaker, as in "please urge @SpeakerJohnson to include" |
-| A Democrat who is not on either committee | Wording B: urge the Minority Leader, as in "please urge Minority Leader @RepJeffries to include" |
+| The Speaker, the House Democratic Leader, or a Chair or Ranking Member of Energy & Commerce or Ways & Means | Wording A: help get ASAP across the finish line |
+| A Republican on Energy & Commerce or Ways & Means | Wording B: urge that committee's Chair, as in "please urge Chair @RepGuthrie to help get" |
+| A Democrat on Energy & Commerce or Ways & Means | Wording B: urge that committee's Ranking Member, as in "please urge Ranking Member @FrankPallone to help get" |
+| A Republican who is not on either committee | Wording B: urge the Speaker, as in "please urge @SpeakerJohnson to help get" |
+| A Democrat who is not on either committee | Wording B: urge the Minority Leader, as in "please urge Minority Leader @RepJeffries to help get" |
 | Not known yet (no ZIP code) | Wording B, with [House leadership] where the leader will go |
 
 In `posts.json`, wording B holds `{{houseleader}}` where the leader goes. The
@@ -217,12 +218,12 @@ quoted post shows underneath.
 Eight posts added on December 5 name no leader: seven for every platform and
 the quote post written for X alone. They tag the advocate's own
 representative and say "leadership": "@RepExample, please ask leadership to
-include the #ASAPAct in the year-end package." They come from the December 3
+help get ASAP across the finish line." They come from the December 3
 batch of posts from Public Policy Marketing & Communications, which asked for
 options that tag one member only.
 
 - **In `posts.json`** their wording B has no `{{houseleader}}`:
-  `{{ask:please include|please ask leadership to include}}`.
+  `{{ask:please help get|please ask leadership to help get}}`.
 - **The 6 leaders are still asked directly** (wording A), so nobody is asked
   to go to themselves.
 - **For a Senate Finance senator** the same post tags the senator alone and
@@ -300,8 +301,8 @@ of their representative, Rep. Jimmy Gomez.
   shown or tagged anywhere: not in the ZIP code result, not in the list of
   districts for a split ZIP code, not in any post or its directions.
 - **Every post tags the senator alone** and asks him to urge leadership:
-  "@SenAdamSchiff, please urge leadership to include the #ASAPAct in the
-  year-end package." No leader is named or tagged.
+  "@SenAdamSchiff, please urge leadership to help get ASAP across the finish
+  line." No leader is named or tagged.
 - **Only the 20 posts for everyone are shown.** The posts written for House
   committee members and for cosponsors do not apply.
 - **It is set in `redirects` in `data/campaign.json`.** Take the entry out and
@@ -324,9 +325,9 @@ one optional button at the end.
 
 | The advocate's senator is | The post asks them to |
 | --- | --- |
-| A Republican on Senate Finance | urge the Chair, who is tagged too: "@SteveDaines, please urge Chair @MikeCrapo to include" |
-| A Democrat on Senate Finance | urge the Ranking Member, who is tagged too: "@SenWarren, please urge Ranking Member @RonWyden to include" |
-| The Chair or the Ranking Member | include it, asked directly: "@MikeCrapo, please include" |
+| A Republican on Senate Finance | urge the Chair, who is tagged too: "@SteveDaines, please urge Chair @MikeCrapo to help get" |
+| A Democrat on Senate Finance | urge the Ranking Member, who is tagged too: "@SenWarren, please urge Ranking Member @RonWyden to help get" |
+| The Chair or the Ranking Member | help get it there, asked directly: "@MikeCrapo, please help get" |
 | Not on Senate Finance | nothing. That senator is never offered |
 
 - **It is on for everyone.** `senateOffer` in `js/config.js` is set to

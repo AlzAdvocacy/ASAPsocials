@@ -235,14 +235,14 @@ try {
     };
     // NJ-7 is a Republican on Energy & Commerce: the Chair is tagged.
     const red = await preview('07023', 'x');
-    assert.match(red.text, /@CongressmanKean, please urge Chair @RepGuthrie to include the #ASAPAct/);
+    assert.match(red.text, /@CongressmanKean, please urge Chair @RepGuthrie to help get ASAP across the finish line/);
     assert.match(red.tagged, /Chair Brett Guthrie/);
     // NJ-8 is a Democrat on Energy & Commerce: the Ranking Member is tagged.
     const blue = await preview('07029', 'x');
-    assert.match(blue.text, /please urge Ranking Member @FrankPallone to include the #ASAPAct/);
+    assert.match(blue.text, /please urge Ranking Member @FrankPallone to help get ASAP across the finish line/);
     // Where the advocate tags by hand, the leader is named and listed in the tagging step.
     const facebook = await preview('07023', 'facebook');
-    assert.match(facebook.text, /please urge Chair Brett Guthrie to include/);
+    assert.match(facebook.text, /please urge Chair Brett Guthrie to help get/);
     assert.match(facebook.how, /Chair Brett Guthrie/);
   });
 
@@ -256,22 +256,22 @@ try {
       return text;
     };
     // MT-1 is a Republican who is not on either committee: urge the Speaker.
-    assert.match(await card('59901'), /@RepRyanZinke, please urge @SpeakerJohnson to include the #ASAPAct in the year-end package/);
+    assert.match(await card('59901'), /@RepRyanZinke, please urge @SpeakerJohnson to help get ASAP across the finish line/);
     // NJ-7 is a Republican on Energy & Commerce: urge that committee's Chair.
-    assert.match(await card('07023'), /@CongressmanKean, please urge Chair @RepGuthrie to include the #ASAPAct/);
+    assert.match(await card('07023'), /@CongressmanKean, please urge Chair @RepGuthrie to help get ASAP across the finish line/);
     // MA-3 is a Democrat on Energy & Commerce: urge that committee's Ranking Member.
-    assert.match(await card('01430'), /@RepLoriTrahan, please urge Ranking Member @FrankPallone to include the #ASAPAct/);
+    assert.match(await card('01430'), /@RepLoriTrahan, please urge Ranking Member @FrankPallone to help get ASAP across the finish line/);
     // VA-8 is a Democrat on Ways & Means, which has its own Ranking Member.
-    assert.match(await card('22041'), /@RepDonBeyer, please urge Ranking Member @RepRichardNeal to include the #ASAPAct/);
+    assert.match(await card('22041'), /@RepDonBeyer, please urge Ranking Member @RepRichardNeal to help get ASAP across the finish line/);
     // LA-1 is the Majority Leader, a Republican on neither committee: urge the Speaker.
-    assert.match(await card('70005'), /@SteveScalise, please urge @SpeakerJohnson to include the #ASAPAct/);
+    assert.match(await card('70005'), /@SteveScalise, please urge @SpeakerJohnson to help get ASAP across the finish line/);
     // IL-13 is a Democrat on neither committee: urge the Minority Leader.
-    assert.match(await card('62701'), /@RepNikkiB, please urge Minority Leader @RepJeffries to include the #ASAPAct in the year-end package/);
+    assert.match(await card('62701'), /@RepNikkiB, please urge Minority Leader @RepJeffries to help get ASAP across the finish line/);
     // Before a ZIP code is entered there is nobody to name yet.
-    assert.match(await card(null), /please urge \[House leadership\] to include the #ASAPAct/);
+    assert.match(await card(null), /please urge \[House leadership\] to help get ASAP across the finish line/);
     // NJ-6 is the Ranking Member of Energy & Commerce, so the ask goes straight to him.
     const leader = await card('07001');
-    assert.match(leader, /please include the #ASAPAct in the year-end package/);
+    assert.match(leader, /please help get ASAP across the finish line\. #ASAPAct/);
     assert.doesNotMatch(leader, /urge/);
   });
 
@@ -293,15 +293,15 @@ try {
     // Facebook cannot be tagged ahead of time, so the name is written out with the role
     // and the directions walk the advocate through tagging him.
     const facebook = await preview('59901', 'facebook');
-    assert.match(facebook.text, /Rep\. Ryan K\. Zinke, please urge Speaker Mike Johnson to include/);
+    assert.match(facebook.text, /Rep\. Ryan K\. Zinke, please urge Speaker Mike Johnson to help get/);
     assert.match(facebook.how, /Speaker Mike Johnson: pick the Page at facebook\.com\/SpeakerJohnson/);
     // Instagram tags his Speaker account there, which is spelled differently.
     const instagram = await preview('59901', 'instagram');
-    assert.match(instagram.text, /@RepRyanZinke, please urge @speakermjohnson to include/);
+    assert.match(instagram.text, /@RepRyanZinke, please urge @speakermjohnson to help get/);
     assert.match(instagram.tagged, /Speaker Mike Johnson.*@speakermjohnson/);
     const democrat = await preview('62701', 'x');
     assert.match(democrat.tagged, /Minority Leader Hakeem S\. Jeffries.*@RepJeffries/);
-    assert.match((await preview('62701', 'instagram')).text, /please urge Minority Leader @repjeffries to include/);
+    assert.match((await preview('62701', 'instagram')).text, /please urge Minority Leader @repjeffries to help get/);
     assert.match((await preview('62701', 'facebook')).how, /Minority Leader Hakeem S\. Jeffries: pick the Page at facebook\.com\/RepJeffries/);
   });
 
@@ -331,7 +331,7 @@ try {
     await p.click('[data-senators]');
     await p.waitForSelector('#senate-note');
     assert.equal(await clean(p, '#modal-category'), 'For your senator');
-    assert.match(await clean(p, '.preview__text'), /Only Congress can fix that\. @SteveDaines, please urge Chair @MikeCrapo to include the #ASAPAct in the year-end package\.$/);
+    assert.match(await clean(p, '.preview__text'), /Only Congress can fix that\. @SteveDaines, please urge Chair @MikeCrapo to help get ASAP across the finish line\. #ASAPAct$/);
     assert.doesNotMatch(await clean(p, '.preview__text'), /Speaker|Sheehy|leadership/);
     assert.match(await clean(p, '.tagging'), /Sen\. Steve Daines.*@SteveDaines.*Chair Mike Crapo.*@MikeCrapo/);
     assert.match(await clean(p, '#senate-note'), /This version of the post tags Sen\. Steve Daines and Chair Mike Crapo\./);
@@ -348,7 +348,7 @@ try {
     await share(ma);
     await ma.click('[data-senators]');
     assert.equal(await clean(ma, '#modal-title'), 'Lead with the gap');
-    assert.match(await clean(ma, '.preview__text'), /@SenWarren, please urge Ranking Member @RonWyden to include the #ASAPAct/);
+    assert.match(await clean(ma, '.preview__text'), /@SenWarren, please urge Ranking Member @RonWyden to help get ASAP across the finish line/);
     await ma.context().close();
 
     // Idaho and Oregon: the Chair and the Ranking Member are asked directly.
@@ -356,7 +356,7 @@ try {
       const leader = await visit(zip);
       await share(leader);
       await leader.click('[data-senators]');
-      assert.match(await clean(leader, '.preview__text'), new RegExp(`${handle}, please include the #ASAPAct in the year-end package\\.$`), zip);
+      assert.match(await clean(leader, '.preview__text'), new RegExp(`${handle}, please help get ASAP across the finish line\\. #ASAPAct$`), zip);
       assert.doesNotMatch(await clean(leader, '.preview__text'), /urge/);
       await leader.context().close();
     }
@@ -365,11 +365,11 @@ try {
     const vt = await visit('05001');
     await share(vt);
     await vt.click('[data-senators]');
-    assert.match(await clean(vt, '.preview__text'), /@SenSanders, please urge Ranking Member @RonWyden to include/);
+    assert.match(await clean(vt, '.preview__text'), /@SenSanders, please urge Ranking Member @RonWyden to help get/);
     await share(vt);
     assert.match(await clean(vt, '.cheer__senate'), /Now your other senator Sen\. Peter Welch.*Post to Sen\. Peter Welch/);
     await vt.click('[data-senators]');
-    assert.match(await clean(vt, '.preview__text'), /@PeterWelch, please urge Ranking Member @RonWyden to include/);
+    assert.match(await clean(vt, '.preview__text'), /@PeterWelch, please urge Ranking Member @RonWyden to help get/);
     await share(vt);
     assert.equal(await vt.locator('[data-senators]').count(), 0);
     await vt.context().close();
@@ -405,7 +405,7 @@ try {
     assert.doesNotMatch(await clean(p, '#zip-hero'), /vacant|Padilla/);
     // Only the posts for everyone, each asking the senator to urge leadership.
     assert.equal(await p.locator('.post-card').count(), 20);
-    assert.match(await clean(p, '[data-open="asap-gap"] .post-card__text'), /@SenAdamSchiff, please urge leadership to include the #ASAPAct in the year-end package/);
+    assert.match(await clean(p, '[data-open="asap-gap"] .post-card__text'), /@SenAdamSchiff, please urge leadership to help get ASAP across the finish line/);
     assert.match(await clean(p, '[data-open="asap-gap"] .post-card__badges'), /Tags your senator$/);
     await nowhere(p, 'the library');
     await p.click('[data-open-btn="asap-gap"]');
@@ -413,7 +413,7 @@ try {
     assert.match(await clean(p, '.tagging'), /^Tagging in this post ?Sen\. Adam B\. Schiff ?@SenAdamSchiff$/);
     for (const platform of ['facebook', 'linkedin', 'instagram', 'bluesky']) {
       await p.click(`[data-platform="${platform}"]`);
-      assert.match(await clean(p, '.preview__text'), /(Sen\. Adam B\. Schiff|@SenAdamSchiff), please urge leadership to include/, platform);
+      assert.match(await clean(p, '.preview__text'), /(Sen\. Adam B\. Schiff|@SenAdamSchiff), please urge leadership to help get/, platform);
       await nowhere(p, platform);
     }
     await p.context().close();
@@ -490,7 +490,7 @@ try {
     await q.goto(`${BASE}/?zip=99501#post=asap-science-forward`);
     await q.waitForSelector('.steps');
     assert.equal(await q.locator('#platforms [data-platform]').count(), 5, 'every platform is offered');
-    assert.match(await q.textContent('.preview__text'), /^I join @joannepikedrph .* calling on @repnickbegich to ask leadership to include it/);
+    assert.match(await q.textContent('.preview__text'), /^I join @joannepikedrph .* calling on @repnickbegich to ask leadership to help get ASAP/);
     assert.match(await q.textContent('#preview-quote'), /Quotes a post from @ALZIMPACT/);
     assert.equal(await q.locator('.preview__image').count(), 0, 'the quoted post takes the place of the graphic');
     const meta = (await q.textContent('.preview__meta')).trim();
@@ -518,7 +518,7 @@ try {
     await only.goto(`${BASE}/?zip=99501#post=asap-join-dalma`);
     await only.waitForSelector('.steps');
     assert.deepEqual(await only.locator('#platforms [data-platform]').evaluateAll((els) => els.map((el) => el.dataset.platform)), ['x']);
-    assert.match(await only.textContent('.preview__text'), /@dalma_riquelme in calling on @repnickbegich to ask leadership to include the #ASAPAct/);
+    assert.match(await only.textContent('.preview__text'), /@dalma_riquelme in calling on @repnickbegich to ask leadership to help get ASAP across the finish line/);
     assert.match(await only.textContent('#preview-quote'), /Quotes a post from @dalma_riquelme/);
     assert.equal(new URL(await only.getAttribute('[data-action="open"]', 'href')).searchParams.get('url'), 'https://x.com/dalma_riquelme/status/2127865938481414463');
     // The library card says what it is before the advocate opens it.
